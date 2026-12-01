@@ -1,10 +1,10 @@
 # Errores conocidos
 
-## Prueba `FileSystem` se cae en local (0xc0000409)
+## Prueba `FileSystem` se cae en local (asserts en test_link*)
 
 - **Fecha:** 2026-11-30
 - **Dónde:** build de prueba de `cambio/modpacks` (HEAD `7381f1d`, mismo árbol que `c4b2ed6`), Debug, MSVC (VS Build Tools 18), Qt 6.10.2, en el PC de desarrollo.
-- **Qué pasa:** `ctest` → 29 de 30 pruebas pasan. `FileSystem` termina con `Exit code 0xc0000409` (STATUS_STACK_BUFFER_OVERRUN / fail-fast) después de unos **100 s**.
+- **Qué pasa:** `ctest` → 29 de 30 pruebas pasan. `FileSystem` falla con asserts (`lnk_info.exists()`) en `test_link`, `test_link_with_blacklist`, `test_link_with_whitelist`, `test_link_with_dot_hidden`, `test_link_single_file` y `test_link_with_max_depth`, y tarda unos **270 s**. (Una medición anterior reportó salida 0xc0000409 tras ~100 s; la revisión posterior no lo reproduce así.)
 - **Lo que pasó bien:** compilación completa (630 pasos, warnings como errores) y todas las pruebas de modpacks (`FdzPackIndex`, `FdzPackFormat`, `FdzPackSync`, `FdzInstanceCreation`, `FdzServersDat`, `FdzWorlds`, `FdzNews`), además de `Version` y `UpdateGuard`.
 
 ### Lo que se sabe

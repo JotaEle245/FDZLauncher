@@ -136,6 +136,7 @@ hash = "…"
 - Publicarlo con `--ocultar`. El comando genera un código largo, **lo muestra una sola vez** y lo anota en `tools/codigos.txt` (no se sube).
 - En `index.json` solo queda el id y el hash del código.
 - El jugador lo abre en el menú → **Código de acceso…**. Tú lo ves sin código con **Ctrl+Shift+A**.
+- **Es ocultación, no control de acceso.** El repo y el `index.json` son públicos y el hash es SHA-256 sin sal, así que alguien puede probar códigos sin conexión; Ctrl+Shift+A no pide contraseña y cualquier jugador puede usarlo. Sirve para que el pack no aparezca en la lista, no para protegerlo. Por eso el código debe ser largo y aleatorio (el que genera el comando), nunca una palabra corta. El contenido de `packs/<id>/` es público para quien conozca la URL.
 - `--nuevo-codigo` cambia el código; quien ya lo desbloqueó lo conserva.
 - Para mostrarlo de nuevo: `"oculto": false` en `fdz.json` y publicar una versión nueva.
 - El repo es público: el código **esconde** el pack, **no lo protege**.
