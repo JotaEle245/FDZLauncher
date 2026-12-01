@@ -51,8 +51,17 @@ class FdzMainWindow : public QWidget {
     static FdzMainWindow* open(MainWindow* classic, bool minimized);
     /** Ventana abierta actualmente, o nullptr. */
     static FdzMainWindow* current();
+    /**
+     * Modo administrador (Ctrl+Shift+A) activo en esta sesión. Sin la ventana de jugadores solo queda la clásica,
+     * que ya es la interfaz de administrador, así que cuenta como activo.
+     */
+    static bool adminMode();
 
     ~FdzMainWindow() override;
+
+   signals:
+    /** Se activó el modo administrador (Ctrl+Shift+A). */
+    void adminModeChanged();
 
    protected:
     void closeEvent(QCloseEvent* event) override;

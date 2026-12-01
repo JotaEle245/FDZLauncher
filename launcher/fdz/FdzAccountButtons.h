@@ -17,7 +17,13 @@ namespace FdzAccountButtons {
 struct State {
     bool enabled = true;
     QString text;
+    bool visible = true;
 };
+
+/** Nombres de los tres botones. */
+QString microsoftName();
+QString fdzName();
+QString offlineName();
 
 /**
  * Botón "Cuenta FDZ":
@@ -26,5 +32,14 @@ struct State {
  *  - si no, habilitado.
  */
 State fdzAccount(const FdzLauncherConfig& config, bool hasMinecraftAccount);
+
+/**
+ * Botón "Sin conexión":
+ *  - con "sin-conexion": false en launcher.json: oculto;
+ *  - si `disableWithoutMinecraftAccount` y no hay una cuenta Microsoft con Minecraft: deshabilitado, con el aviso
+ *    (el asistente inicial). En "Administrar cuentas" va en false: el botón queda como en Fjord, que avisa al pulsarlo;
+ *  - si no, habilitado.
+ */
+State offline(const FdzLauncherConfig& config, bool hasMinecraftAccount, bool disableWithoutMinecraftAccount);
 
 }  // namespace FdzAccountButtons

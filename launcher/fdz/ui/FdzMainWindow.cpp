@@ -346,6 +346,11 @@ FdzMainWindow* FdzMainWindow::current()
     return s_current;
 }
 
+bool FdzMainWindow::adminMode()
+{
+    return !s_current || s_current->m_admin;
+}
+
 FdzMainWindow::FdzMainWindow(MainWindow* classic) : QWidget(nullptr, Qt::Window | Qt::FramelessWindowHint), m_classic(classic)
 {
     setObjectName("FdzRoot");
@@ -1580,6 +1585,7 @@ void FdzMainWindow::showClassicWindow()
             loadHiddenEntries();
             reloadInstances();
         }
+        emit adminModeChanged();
     }
     if (!m_classic)
         return;
