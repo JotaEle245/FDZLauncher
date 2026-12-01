@@ -80,39 +80,56 @@ bool installWorld(const WorldAction& action, const QString& zipPath, const QStri
         return false;
     }
 
-    // 2. Respaldar el anterior. Se conservan los últimos MAX_WORLD_BACKUPS respaldos: el más viejo se descarta
-    //    y los demás se corren un lugar (respaldo -> respaldo 2 -> respaldo 3).
+    // 2. Respaldar el anterior. Se conservan los últimos MAX_WORLD_BACKUPS respaldos: los respaldos se corren un
+    //    lugar (respaldo -> respaldo 2 -> respaldo 3) y el más viejo se aparta en una carpeta temporal que solo se
+    //    borra cuando todo salió bien. Cada rename se anota para poder deshacerlo si algo falla a mitad.
+    //    Nota: toda carpeta "<mundo> (respaldo N)" se trata como respaldo propio (el nombre está reservado, ver
+    //    isValidWorldName), y la más vieja se descarta al rotar.
     const bool hadWorld = QFileInfo(target).isDir();
+    const QString discarded = saves.absoluteFilePath(".fdz-" + name + ".old");
+    QList<QPair<QString, QString>> moves;  // (origen, destino) ya realizados
+    auto move = [&moves](const QString& from, const QString& to) {
+        if (!QDir().rename(from, to))
+            return false;
+        moves.append({ from, to });
+        return true;
+    };
+    auto undo = [&moves]() {
+        for (int i = moves.size() - 1; i >= 0; --i)
+            QDir().rename(moves[i].second, moves[i].first);
+        moves.clear();
+    };
+
     if (hadWorld) {
-        QDir(saves.absoluteFilePath(worldBackupName(name, MAX_WORLD_BACKUPS))).removeRecursively();
-        for (int i = MAX_WORLD_BACKUPS - 1; i >= 1; --i) {
+        bool ok = true;
+        const QString oldest = saves.absoluteFilePath(worldBackupName(name, MAX_WORLD_BACKUPS));
+        if (QFileInfo(oldest).isDir()) {
+            QDir(discarded).removeRecursively();
+            ok = move(oldest, discarded);
+        }
+        for (int i = MAX_WORLD_BACKUPS - 1; ok && i >= 1; --i) {
             const QString from = saves.absoluteFilePath(worldBackupName(name, i));
             if (QFileInfo(from).isDir())
-                QDir().rename(from, saves.absoluteFilePath(worldBackupName(name, i + 1)));
+                ok = move(from, saves.absoluteFilePath(worldBackupName(name, i + 1)));
         }
-        if (!QDir().rename(target, backup)) {
+        if (ok)
+            ok = move(target, backup);
+        if (!ok) {
+            undo();
             QDir(temp).removeRecursively();
             error = QObject::tr("No se pudo respaldar el mundo %1. ¿Está abierto el juego?").arg(name);
             return false;
         }
     }
 
-    // 3. Poner el nuevo en su lugar; si no se puede, devolver el anterior.
+    // 3. Poner el nuevo en su lugar; si no se puede, deshacer todo y devolver el anterior.
     if (!QDir().rename(temp, target)) {
         QDir(temp).removeRecursively();
-        if (hadWorld) {
-            QDir().rename(backup, target);
-            // deshacer el corrimiento de respaldos
-            for (int i = 2; i <= MAX_WORLD_BACKUPS; ++i) {
-                const QString from = saves.absoluteFilePath(worldBackupName(name, i));
-                const QString to = saves.absoluteFilePath(worldBackupName(name, i - 1));
-                if (QFileInfo(from).isDir() && !QFileInfo(to).exists())
-                    QDir().rename(from, to);
-            }
-        }
+        undo();
         error = QObject::tr("No se pudo instalar el mundo %1.").arg(name);
         return false;
     }
+    QDir(discarded).removeRecursively();
     return true;
 }
 
