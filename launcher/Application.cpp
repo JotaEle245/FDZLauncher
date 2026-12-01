@@ -51,6 +51,7 @@
 #include "ui/GuiUtil.h"
 #include "ui/InstanceWindow.h"
 #include "ui/MainWindow.h"
+#include "fdz/FdzLauncherConfig.h"
 #include "fdz/translations/FdzTranslations.h"
 #include "fdz/ui/FdzMainWindow.h"
 #include "ui/ToolTipFilter.h"
@@ -984,6 +985,9 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_accounts->fillQueue();
         qInfo() << "<> Accounts loaded.";
     }
+
+    // FDZ Launcher: configuración remota de cuentas (launcher.json), con copia local para jugar sin conexión
+    FdzLauncherConfigLoader::start(this);
 
     // init the http meta cache
     {

@@ -579,6 +579,10 @@ set(FDZ_MODPACK_SOURCES
     fdz/modpacks/FdzWorlds.cpp
     fdz/modpacks/FdzNews.h
     fdz/modpacks/FdzNews.cpp
+
+    # configuración remota del launcher (launcher.json)
+    fdz/FdzLauncherConfig.h
+    fdz/FdzLauncherConfig.cpp
 )
 
 set(TECHNIC_SOURCES
