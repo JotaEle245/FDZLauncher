@@ -230,6 +230,27 @@ class FdzWorldsTest : public QObject {
         QCOMPARE(readFile(game.filePath("saves/KEO/level.dat")), QByteArray("mi mundo"));
     }
 
+    void failedBackupRotationUndoesEverything()
+    {
+        QTemporaryDir game;
+        writeFile(game.filePath("saves/KEO/level.dat"), "actual");
+        writeFile(game.filePath("saves/KEO (respaldo 2)/level.dat"), "b2");
+        writeFile(game.filePath("saves/KEO (respaldo 3)/level.dat"), "b3");
+        // un archivo ocupa el lugar del primer respaldo: respaldar el mundo actual falla tras haber corrido los demás
+        writeFile(game.filePath("saves/KEO (respaldo)"), "bloquea");
+
+        const QString zip = game.filePath("bajado/v2.zip");
+        makeZip(zip, { { "level.dat", "nuevo" } });
+        QString error;
+        QVERIFY(!installWorld(action(WorldAction::Kind::Replace, "KEO"), zip, game.path(), error));
+        QVERIFY(!error.isEmpty());
+        QCOMPARE(readFile(game.filePath("saves/KEO/level.dat")), QByteArray("actual"));
+        QCOMPARE(readFile(game.filePath("saves/KEO (respaldo 2)/level.dat")), QByteArray("b2"));
+        QCOMPARE(readFile(game.filePath("saves/KEO (respaldo 3)/level.dat")), QByteArray("b3"));
+        QVERIFY(!QDir(game.filePath("saves/.fdz-KEO.tmp")).exists());
+        QVERIFY(!QDir(game.filePath("saves/.fdz-KEO.old")).exists());
+    }
+
     void invalidNameIsRejected()
     {
         QTemporaryDir game;
