@@ -1523,6 +1523,27 @@ bool Application::launch(BaseInstance* instance,
     if (m_updateRunning) {
         qDebug() << "Cannot launch instances while an update is running. Please try again when updates are completed.";
     } else if (instance->canLaunch()) {
+        // FDZ Launcher: launcher.json puede desactivar las cuentas sin conexión. Se mira la misma cuenta que elegiría
+        // LaunchController (la indicada, la de la instancia o la predeterminada); el modo Demo no usa cuenta.
+        if (mode != LaunchMode::Demo && !FdzLauncherConfigLoader::current().offlineAllowed) {
+            MinecraftAccountPtr account = accountToUse;
+            if (!account) {
+                const auto instanceAccountId = instance->settings()->get("InstanceAccountId").toString();
+                const auto instanceAccountIndex = m_accounts->findAccountByProfileId(instanceAccountId);
+                account = (instanceAccountIndex == -1 || instanceAccountId.isEmpty()) ? m_accounts->defaultAccount()
+                                                                                      : m_accounts->at(instanceAccountIndex);
+            }
+            if (account && account->accountType() == AccountType::Offline) {
+                QWidget* parent = FdzMainWindow::current() ? static_cast<QWidget*>(FdzMainWindow::current())
+                                                                   : static_cast<QWidget*>(m_mainWindow);
+                CustomMessageBox::selectable(parent, tr("Cuenta sin conexión"),
+                                             tr("Las cuentas sin conexión están desactivadas. Usa una cuenta Microsoft o una Cuenta FDZ."),
+                                             QMessageBox::Warning)
+                    ->exec();
+                return false;
+            }
+        }
+
         QMutexLocker locker(&m_instanceExtrasMutex);
         auto& extras = m_instanceExtras[instance->id()];
         auto window = extras.window;

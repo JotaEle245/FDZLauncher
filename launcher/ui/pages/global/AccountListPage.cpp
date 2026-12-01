@@ -198,6 +198,11 @@ void AccountListPage::on_actionAddMicrosoft_triggered()
 
 void AccountListPage::on_actionAddOffline_triggered()
 {
+    // FDZ Launcher: el botón se oculta si launcher.json desactiva las cuentas sin conexión (por si cambió mientras tanto).
+    if (!FdzLauncherConfigLoader::current().offlineAllowed) {
+        updateButtonStates();
+        return;
+    }
     if (!m_accounts->anyAccountIsValid()) {
         QMessageBox::warning(this, tr("Error"),
                              tr("You must add a Microsoft account that owns Minecraft before you can add an offline account."
@@ -302,6 +307,9 @@ void AccountListPage::updateButtonStates()
     m_actionAddFdz->setText(fdz.text);
     m_actionAddFdz->setToolTip(fdz.text);
     m_actionAddFdz->setEnabled(fdz.enabled);
+
+    // FDZ Launcher: con "sin-conexion": false en launcher.json no se pueden crear cuentas sin conexión.
+    ui->actionAddOffline->setVisible(FdzLauncherConfigLoader::current().offlineAllowed);
 }
 
 void AccountListPage::on_actionManageSkins_triggered()
