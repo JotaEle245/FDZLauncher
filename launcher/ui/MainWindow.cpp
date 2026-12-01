@@ -39,9 +39,9 @@
  */
 
 #include "Application.h"
-#include "fdz/ui/FdzMemoryDialog.h"
 #include "BuildConfig.h"
 #include "FileSystem.h"
+#include "fdz/ui/FdzMemoryDialog.h"
 
 #include "MainWindow.h"
 #include "ui_MainWindow.h"

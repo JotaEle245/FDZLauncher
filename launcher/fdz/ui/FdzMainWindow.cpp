@@ -1435,19 +1435,19 @@ bool FdzMainWindow::isInstalled(const QString& packId) const
 void FdzMainWindow::unlockWithCode()
 {
     bool ok = false;
-    const QString code = QInputDialog::getText(this, tr("Código de acceso"), tr("Escribe el código del modpack que te dieron:"), QLineEdit::Normal,
-                                               QString(), &ok);
+    const QString title = tr("Código de acceso");
+    const QString code =
+        QInputDialog::getText(this, title, tr("Escribe el código del modpack que te dieron:"), QLineEdit::Normal, QString(), &ok);
     if (!ok || code.trimmed().isEmpty())
         return;
     if (!m_indexLoaded) {
-        CustomMessageBox::selectable(this, tr("Código de acceso"), tr("No se pudo consultar la lista de modpacks. Revisa tu conexión e inténtalo de nuevo."),
-                                     QMessageBox::Warning)
-            ->show();
+        const QString message = tr("No se pudo consultar la lista de modpacks. Revisa tu conexión e inténtalo de nuevo.");
+        CustomMessageBox::selectable(this, title, message, QMessageBox::Warning)->show();
         return;
     }
     const FdzPackEntry* stub = m_index.findHiddenByCode(code);
     if (!stub) {
-        CustomMessageBox::selectable(this, tr("Código de acceso"), tr("Ese código no abre ningún modpack."), QMessageBox::Warning)->show();
+        CustomMessageBox::selectable(this, title, tr("Ese código no abre ningún modpack."), QMessageBox::Warning)->show();
         return;
     }
     m_unlocked.insert(stub->id);
