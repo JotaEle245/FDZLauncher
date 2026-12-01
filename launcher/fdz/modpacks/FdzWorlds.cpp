@@ -13,9 +13,9 @@
 
 namespace FdzPack {
 
-QString worldBackupName(const QString& worldName)
+QString worldBackupName(const QString& worldName, int index)
 {
-    return worldName + " (respaldo)";
+    return index <= 1 ? worldName + " (respaldo)" : worldName + " (respaldo " + QString::number(index) + ")";
 }
 
 WorldPlan planWorlds(const PackMeta& meta, const QMap<QString, QString>& previouslyInstalled, const QString& gameRoot)
@@ -80,10 +80,16 @@ bool installWorld(const WorldAction& action, const QString& zipPath, const QStri
         return false;
     }
 
-    // 2. Respaldar el anterior (un solo respaldo: el más reciente).
+    // 2. Respaldar el anterior. Se conservan los últimos MAX_WORLD_BACKUPS respaldos: el más viejo se descarta
+    //    y los demás se corren un lugar (respaldo -> respaldo 2 -> respaldo 3).
     const bool hadWorld = QFileInfo(target).isDir();
     if (hadWorld) {
-        QDir(backup).removeRecursively();
+        QDir(saves.absoluteFilePath(worldBackupName(name, MAX_WORLD_BACKUPS))).removeRecursively();
+        for (int i = MAX_WORLD_BACKUPS - 1; i >= 1; --i) {
+            const QString from = saves.absoluteFilePath(worldBackupName(name, i));
+            if (QFileInfo(from).isDir())
+                QDir().rename(from, saves.absoluteFilePath(worldBackupName(name, i + 1)));
+        }
         if (!QDir().rename(target, backup)) {
             QDir(temp).removeRecursively();
             error = QObject::tr("No se pudo respaldar el mundo %1. ¿Está abierto el juego?").arg(name);
@@ -94,8 +100,16 @@ bool installWorld(const WorldAction& action, const QString& zipPath, const QStri
     // 3. Poner el nuevo en su lugar; si no se puede, devolver el anterior.
     if (!QDir().rename(temp, target)) {
         QDir(temp).removeRecursively();
-        if (hadWorld)
+        if (hadWorld) {
             QDir().rename(backup, target);
+            // deshacer el corrimiento de respaldos
+            for (int i = 2; i <= MAX_WORLD_BACKUPS; ++i) {
+                const QString from = saves.absoluteFilePath(worldBackupName(name, i));
+                const QString to = saves.absoluteFilePath(worldBackupName(name, i - 1));
+                if (QFileInfo(from).isDir() && !QFileInfo(to).exists())
+                    QDir().rename(from, to);
+            }
+        }
         error = QObject::tr("No se pudo instalar el mundo %1.").arg(name);
         return false;
     }

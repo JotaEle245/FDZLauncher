@@ -169,7 +169,7 @@ class FdzWorldsTest : public QObject {
         QVERIFY(!QDir(game.filePath("saves/.fdz-KEO.tmp")).exists());  // sin restos
     }
 
-    void replaceKeepsOneBackup()
+    void replaceKeepsLastBackups()
     {
         QTemporaryDir game;
         writeFile(game.filePath("saves/KEO/level.dat"), "viejo");
@@ -184,13 +184,24 @@ class FdzWorldsTest : public QObject {
         // el mundo anterior quedó respaldado
         QCOMPARE(readFile(game.filePath("saves/KEO (respaldo)/progreso.txt")), QByteArray("mi partida"));
 
-        // una tercera versión: el respaldo es el más reciente (la versión 2), no se acumulan
+        // sucesivos reemplazos: se conservan los últimos respaldos, el más viejo se descarta
         const QString zip3 = game.filePath("bajado/v3.zip");
         makeZip(zip3, { { "level.dat", "version 3" } });
         QVERIFY2(installWorld(action(WorldAction::Kind::Replace, "KEO"), zip3, game.path(), error), qPrintable(error));
         QCOMPARE(readFile(game.filePath("saves/KEO/level.dat")), QByteArray("version 3"));
         QCOMPARE(readFile(game.filePath("saves/KEO (respaldo)/level.dat")), QByteArray("version 2"));
-        QVERIFY(!QFile::exists(game.filePath("saves/KEO (respaldo)/progreso.txt")));
+        QCOMPARE(readFile(game.filePath("saves/KEO (respaldo 2)/progreso.txt")), QByteArray("mi partida"));
+
+        for (int v = 4; v <= 5; ++v) {
+            const QString zip = game.filePath(QString("bajado/v%1.zip").arg(v));
+            makeZip(zip, { { "level.dat", QString("version %1").arg(v).toUtf8() } });
+            QVERIFY2(installWorld(action(WorldAction::Kind::Replace, "KEO"), zip, game.path(), error), qPrintable(error));
+        }
+        QCOMPARE(readFile(game.filePath("saves/KEO/level.dat")), QByteArray("version 5"));
+        QCOMPARE(readFile(game.filePath("saves/KEO (respaldo)/level.dat")), QByteArray("version 4"));
+        QCOMPARE(readFile(game.filePath("saves/KEO (respaldo 2)/level.dat")), QByteArray("version 3"));
+        QCOMPARE(readFile(game.filePath("saves/KEO (respaldo 3)/level.dat")), QByteArray("version 2"));
+        QVERIFY(!QDir(game.filePath("saves/KEO (respaldo 4)")).exists());  // el más viejo ("mi partida") se descartó
     }
 
     void aZipWithoutLevelDatLeavesTheCurrentWorldAlone()

@@ -8,8 +8,9 @@
  *    primera-vez   El mundo se instala una vez. Después es del jugador: no se reemplaza, y si lo borra no vuelve.
  *                  Si ya hay un mundo con ese nombre, se deja y se da por instalado.
  *    reemplazar    Cada vez que el pack publique una versión nueva del mundo (cambia el hash de su .zip), se
- *                  reemplaza. El mundo anterior no se pierde: queda en `saves/<nombre> (respaldo)` (un solo
- *                  respaldo, el más reciente) y aparece en la lista de mundos del juego.
+ *                  reemplaza. El mundo anterior no se pierde: queda en `saves/<nombre> (respaldo)` (el más
+ *                  reciente; los anteriores pasan a `(respaldo 2)` y `(respaldo 3)`, y el más viejo se descarta)
+ *                  y aparece en la lista de mundos del juego.
  *
  *  Nunca se borra un mundo porque el pack deje de listarlo, y las demás partidas del jugador no se tocan.
  *  El mundo se extrae a una carpeta temporal y solo si salió bien reemplaza al anterior.
@@ -45,8 +46,11 @@ struct WorldPlan {
 /** Decide qué mundos hay que instalar o reemplazar. Lee `<gameRoot>/saves`, no escribe nada. */
 WorldPlan planWorlds(const PackMeta& meta, const QMap<QString, QString>& previouslyInstalled, const QString& gameRoot);
 
-/** Carpeta donde queda el respaldo del mundo anterior. */
-QString worldBackupName(const QString& worldName);
+/** Cantidad de respaldos que se conservan por mundo. */
+constexpr int MAX_WORLD_BACKUPS = 3;
+
+/** Carpeta donde queda el respaldo del mundo anterior (`index` 1 = el más reciente). */
+QString worldBackupName(const QString& worldName, int index = 1);
 
 /**
  * Instala un mundo desde su .zip ya descargado (y verificado): lo extrae a una carpeta temporal dentro de
