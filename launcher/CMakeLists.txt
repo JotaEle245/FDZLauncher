@@ -583,6 +583,8 @@ set(FDZ_MODPACK_SOURCES
     # configuración remota del launcher (launcher.json)
     fdz/FdzLauncherConfig.h
     fdz/FdzLauncherConfig.cpp
+    fdz/FdzAccountButtons.h
+    fdz/FdzAccountButtons.cpp
 )
 
 set(TECHNIC_SOURCES
@@ -794,6 +796,8 @@ SET(LAUNCHER_SOURCES
     # FDZ Launcher: ventana principal para jugadores
     fdz/ui/FdzMainWindow.h
     fdz/ui/FdzMainWindow.cpp
+    fdz/ui/FdzAccountLoginDialog.h
+    fdz/ui/FdzAccountLoginDialog.cpp
     fdz/ui/FdzMemoryDialog.h
     fdz/ui/FdzMemoryDialog.cpp
     fdz/ui/FdzNewsDialog.h

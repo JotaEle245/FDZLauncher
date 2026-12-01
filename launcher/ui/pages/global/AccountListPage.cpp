@@ -50,6 +50,9 @@
 #include "ui/dialogs/MSALoginDialog.h"
 
 #include "Application.h"
+#include "fdz/FdzAccountButtons.h"
+#include "fdz/FdzLauncherConfig.h"
+#include "fdz/ui/FdzAccountLoginDialog.h"
 
 AccountListPage::AccountListPage(QWidget* parent) : QMainWindow(parent), ui(new Ui::AccountListPage)
 {
@@ -83,6 +86,13 @@ AccountListPage::AccountListPage(QWidget* parent) : QMainWindow(parent), ui(new 
     connect(m_accounts, &AccountList::listChanged, this, &AccountListPage::listChanged);
     connect(m_accounts, &AccountList::listActivityChanged, this, &AccountListPage::listChanged);
     connect(m_accounts, &AccountList::defaultAccountChanged, this, &AccountListPage::listChanged);
+
+    // FDZ Launcher: "Cuenta FDZ", después de "Microsoft". Su estado depende de launcher.json y de las cuentas.
+    m_actionAddFdz = new QAction(this);
+    connect(m_actionAddFdz, &QAction::triggered, this, &AccountListPage::addFdzAccount);
+    ui->toolBar->insertAction(ui->actionAddAuthlibInjector, m_actionAddFdz);
+    if (auto* config = FdzLauncherConfigLoader::instance())
+        connect(config, &FdzLauncherConfigLoader::changed, this, &AccountListPage::updateButtonStates);
 
     updateButtonStates();
 
@@ -149,6 +159,24 @@ void AccountListPage::on_actionAddAuthlibInjector_triggered()
                  "<br><br>"
                  "<b>Caution!</b> Your username and password will be sent to the authentication server you specify!"));
 
+    if (account) {
+        m_accounts->addAccount(account);
+        if (m_accounts->count() == 1) {
+            m_accounts->setDefaultAccount(account);
+        }
+    }
+}
+
+void AccountListPage::addFdzAccount()
+{
+    // El botón ya está deshabilitado en estos casos; se vuelve a comprobar por si cambió algo mientras tanto.
+    const FdzLauncherConfig config = FdzLauncherConfigLoader::current();
+    if (!FdzAccountButtons::fdzAccount(config, m_accounts->anyAccountIsValid()).enabled) {
+        updateButtonStates();
+        return;
+    }
+
+    MinecraftAccountPtr account = FdzAccountLoginDialog::newAccount(this, config.drasl);
     if (account) {
         m_accounts->addAccount(account);
         if (m_accounts->count() == 1) {
@@ -269,6 +297,11 @@ void AccountListPage::updateButtonStates()
     ui->actionMoveUp->setEnabled(accountCanMoveUp);
     ui->actionMoveDown->setEnabled(accountCanMoveDown);
     ui->listView->resizeColumnToContents(3);
+
+    const auto fdz = FdzAccountButtons::fdzAccount(FdzLauncherConfigLoader::current(), m_accounts->anyAccountIsValid());
+    m_actionAddFdz->setText(fdz.text);
+    m_actionAddFdz->setToolTip(fdz.text);
+    m_actionAddFdz->setEnabled(fdz.enabled);
 }
 
 void AccountListPage::on_actionManageSkins_triggered()

@@ -91,6 +91,9 @@ class AccountListPage : public QMainWindow, public BasePage {
    private:
     void changeEvent(QEvent* event) override;
     QMenu* createPopupMenu() override;
+    // FDZ Launcher: "Cuenta FDZ" (Drasl preconfigurado en launcher.json)
+    void addFdzAccount();
+    QAction* m_actionAddFdz = nullptr;
     AccountList* m_accounts;
     Ui::AccountListPage* ui;
 };
