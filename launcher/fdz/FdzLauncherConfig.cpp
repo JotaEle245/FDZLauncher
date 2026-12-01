@@ -14,6 +14,7 @@
 #include "Application.h"
 #include "BuildConfig.h"
 #include "FileSystem.h"
+#include "fdz/FdzAccountMigration.h"
 #include "net/Download.h"
 
 namespace {
@@ -155,6 +156,11 @@ void FdzLauncherConfigLoader::apply(const FdzLauncherConfig& config, const QStri
 {
     qInfo() << "launcher.json (" << origin << "): drasl =" << (config.drasl.isEmpty() ? QStringLiteral("(vacío)") : config.drasl)
             << ", sin-conexion =" << config.offlineAllowed;
+
+    // Cuentas que todavía usan una dirección anterior de Drasl: se pasan a la actual cada vez que se carga.
+    if (APPLICATION)
+        FdzAccountMigration::migrateAll(APPLICATION->accounts(), config);
+
     if (config == m_config)
         return;
     m_config = config;
