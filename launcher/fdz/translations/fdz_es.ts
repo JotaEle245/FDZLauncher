@@ -325,6 +325,13 @@ Si no estás seguro de cuál elegir, se recomienda authlib-injector.</translatio
     </message>
   </context>
   <context>
+    <name>LoginWizardPage</name>
+    <message>
+      <source>Please enter your desired username to add your offline account.</source>
+      <translation>Escribe el nombre de usuario que quieres para tu cuenta sin conexión.</translation>
+    </message>
+  </context>
+  <context>
     <name>MSALoginDialog</name>
     <message>
       <source>Open %1 and enter the above code if needed.</source>
