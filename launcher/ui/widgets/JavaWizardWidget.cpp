@@ -16,11 +16,11 @@
 #include "DesktopServices.h"
 #include "FileSystem.h"
 #include "JavaCommon.h"
+#include "fdz/ui/FdzMemoryInput.h"
 #include "java/JavaChecker.h"
 #include "java/JavaInstall.h"
 #include "java/JavaInstallList.h"
 #include "java/JavaUtils.h"
-#include "fdz/ui/FdzMemoryInput.h"
 
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui/java/InstallJavaDialog.h"
