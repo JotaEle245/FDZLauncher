@@ -144,10 +144,18 @@ LaunchDecision LaunchController::decideLaunchMode()
     }
 
     // FDZ Launcher: si launcher.json permite las cuentas sin conexión, juegan normal sin depender de una cuenta Microsoft
-    // (Fjord las lanza en modo Demo si no hay una con Minecraft). Si no las permite, Application::launch ya lo impidió.
-    if (m_accountToUse->accountType() == AccountType::Offline && FdzLauncherConfigLoader::current().offlineAllowed) {
-        m_actualLaunchMode = m_wantedLaunchMode;
-        return LaunchDecision::Continue;
+    // (Fjord las lanza en modo Demo si no hay una con Minecraft). Si no las permite, se avisa y se cancela el
+    // lanzamiento; se mira aquí porque la cuenta ya está decidida (incluida la elegida en el selector).
+    if (m_accountToUse->accountType() == AccountType::Offline) {
+        if (FdzLauncherConfigLoader::current().offlineAllowed) {
+            m_actualLaunchMode = m_wantedLaunchMode;
+            return LaunchDecision::Continue;
+        }
+        CustomMessageBox::selectable(m_parentWidget, tr("Cuenta sin conexión"),
+                                     tr("Las cuentas sin conexión están desactivadas. Usa una cuenta Microsoft o una Cuenta FDZ."),
+                                     QMessageBox::Warning)
+            ->exec();
+        return LaunchDecision::Abort;
     }
 
     const auto* accounts = APPLICATION->accounts();
