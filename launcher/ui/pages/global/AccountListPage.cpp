@@ -51,7 +51,6 @@
 
 #include "Application.h"
 #include "fdz/FdzAccountButtons.h"
-#include "fdz/FdzLauncherConfig.h"
 #include "fdz/ui/FdzAccountLoginDialog.h"
 #include "fdz/ui/FdzMainWindow.h"
 
@@ -90,14 +89,12 @@ AccountListPage::AccountListPage(QWidget* parent) : QMainWindow(parent), ui(new 
 
     // FDZ Launcher: tres botones, "Cuenta Microsoft", "Cuenta FDZ" y "Sin conexión". La acción genérica de
     // authlib-injector de Fjord (con campo de dirección) va después y solo se ve en modo administrador (Ctrl+Shift+A).
-    // El estado de "Cuenta FDZ" y "Sin conexión" depende de launcher.json y de las cuentas.
+    // "Cuenta FDZ" dice "Próximamente" mientras la compilación no tenga la dirección de Drasl.
     m_actionAddFdz = new QAction(this);
     connect(m_actionAddFdz, &QAction::triggered, this, &AccountListPage::addFdzAccount);
     ui->toolBar->removeAction(ui->actionAddAuthlibInjector);
     ui->toolBar->insertActionAfter(ui->actionAddMicrosoft, m_actionAddFdz);
     ui->toolBar->insertActionAfter(ui->actionAddOffline, ui->actionAddAuthlibInjector);
-    if (auto* config = FdzLauncherConfigLoader::instance())
-        connect(config, &FdzLauncherConfigLoader::changed, this, &AccountListPage::updateButtonStates);
     if (auto* fdzWindow = FdzMainWindow::current())
         connect(fdzWindow, &FdzMainWindow::adminModeChanged, this, &AccountListPage::updateButtonStates);
 
@@ -187,14 +184,11 @@ void AccountListPage::on_actionAddAuthlibInjector_triggered()
 
 void AccountListPage::addFdzAccount()
 {
-    // El botón ya está deshabilitado en estos casos; se vuelve a comprobar por si cambió algo mientras tanto.
-    const FdzLauncherConfig config = FdzLauncherConfigLoader::current();
-    if (!FdzAccountButtons::fdzAccount(config).enabled) {
-        updateButtonStates();
-        return;
-    }
+    const QString drasl = FdzAccountButtons::draslUrl();
+    if (!FdzAccountButtons::fdzAccount(drasl).enabled)
+        return;  // el botón ya está deshabilitado
 
-    MinecraftAccountPtr account = FdzAccountLoginDialog::newAccount(this, config.drasl);
+    MinecraftAccountPtr account = FdzAccountLoginDialog::newAccount(this, drasl);
     if (account) {
         m_accounts->addAccount(account);
         if (m_accounts->count() == 1) {
@@ -216,11 +210,6 @@ void AccountListPage::on_actionAddMicrosoft_triggered()
 
 void AccountListPage::on_actionAddOffline_triggered()
 {
-    // FDZ Launcher: el botón se oculta si launcher.json desactiva las cuentas sin conexión (por si cambió mientras tanto).
-    if (!FdzLauncherConfigLoader::current().offlineAllowed) {
-        updateButtonStates();
-        return;
-    }
     // FDZ Launcher: a diferencia de Fjord, no exige antes una cuenta Microsoft con Minecraft.
 
     ChooseOfflineNameDialog dialog(tr("Please enter your desired username to add your offline account."), this);
@@ -316,20 +305,15 @@ void AccountListPage::updateButtonStates()
     ui->listView->resizeColumnToContents(3);
 
     // FDZ Launcher: los tres botones para agregar cuentas
-    const FdzLauncherConfig config = FdzLauncherConfigLoader::current();
-
     ui->actionAddMicrosoft->setText(FdzAccountButtons::microsoftName());
 
-    const auto fdz = FdzAccountButtons::fdzAccount(config);
+    const auto fdz = FdzAccountButtons::fdzAccount(FdzAccountButtons::draslUrl());
     m_actionAddFdz->setText(fdz.text);
     m_actionAddFdz->setToolTip(fdz.text);
     m_actionAddFdz->setEnabled(fdz.enabled);
 
-    // Con "sin-conexion": false se oculta.
-    const auto offline = FdzAccountButtons::offline(config);
-    ui->actionAddOffline->setText(offline.text);
-    ui->actionAddOffline->setToolTip(offline.text);
-    ui->actionAddOffline->setVisible(offline.visible);
+    ui->actionAddOffline->setText(FdzAccountButtons::offlineName());
+    ui->actionAddOffline->setToolTip(FdzAccountButtons::offlineName());
 
     ui->actionAddAuthlibInjector->setVisible(FdzMainWindow::adminMode());
 }

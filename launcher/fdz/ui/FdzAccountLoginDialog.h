@@ -5,7 +5,7 @@
  *  La Cuenta FDZ es una cuenta authlib-injector en el servidor Drasl de FDZ. Esta ventana se basa en
  *  AuthlibInjectorLoginDialog de Fjord y usa el mismo flujo para crear la cuenta (GetAuthlibInjectorApiLocation
  *  y después MinecraftAccount::login), pero solo pide usuario y contraseña: la dirección del servidor sale de
- *  launcher.json (FdzLauncherConfig) y no se muestra ni se edita.
+ *  la compilación (BuildConfig.FDZ_DRASL_URL) y no se muestra ni se edita.
  */
 
 #pragma once

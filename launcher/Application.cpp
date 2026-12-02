@@ -52,7 +52,6 @@
 #include "ui/InstanceWindow.h"
 #include "ui/MainWindow.h"
 #include "fdz/FdzAccountButtons.h"
-#include "fdz/FdzLauncherConfig.h"
 #include "fdz/translations/FdzTranslations.h"
 #include "fdz/ui/FdzMainWindow.h"
 #include "ui/ToolTipFilter.h"
@@ -987,9 +986,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         qInfo() << "<> Accounts loaded.";
     }
 
-    // FDZ Launcher: configuración remota de cuentas (launcher.json), con copia local para jugar sin conexión
-    FdzLauncherConfigLoader::start(this);
-
     // init the http meta cache
     {
         m_metacache.reset(new HttpMetaCache("metacache"));
@@ -1226,7 +1222,7 @@ bool Application::createSetupWizard()
     bool pasteInterventionRequired = settings()->get("PastebinURL") != "";
     // FDZ Launcher: el tema y el idioma son fijos (se ponen al iniciar), así que el asistente no los pide
     // FDZ Launcher: solo se pide una cuenta si no hay ninguna de las tres (Microsoft, Cuenta FDZ o sin conexión).
-    bool login = !FdzAccountButtons::hasAnyAccount(m_accounts.get()) && capabilities() & Application::SupportsMSA;
+    bool login = !FdzAccountButtons::hasPlayableAccount(m_accounts.get()) && capabilities() & Application::SupportsMSA;
     bool wizardRequired = javaRequired || pasteInterventionRequired || askjava || login;
     if (wizardRequired) {
         m_themeManager->applyCurrentlySelectedTheme(true);

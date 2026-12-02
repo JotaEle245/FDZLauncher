@@ -91,11 +91,5 @@ ecm_add_test(FdzWorlds_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJ
 ecm_add_test(FdzNews_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME FdzNews)
 
-ecm_add_test(FdzLauncherConfig_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
-    TEST_NAME FdzLauncherConfig)
-
-ecm_add_test(FdzAccountMigration_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
-    TEST_NAME FdzAccountMigration)
-
 ecm_add_test(FdzAccountButtons_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME FdzAccountButtons)

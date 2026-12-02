@@ -9,7 +9,6 @@
 
 #include "Application.h"
 #include "fdz/FdzAccountButtons.h"
-#include "fdz/FdzLauncherConfig.h"
 #include "fdz/ui/FdzAccountLoginDialog.h"
 
 LoginWizardPage::LoginWizardPage(QWidget* parent) : BaseWizardPage(parent), ui(new Ui::LoginWizardPage)
@@ -24,10 +23,6 @@ LoginWizardPage::LoginWizardPage(QWidget* parent) : BaseWizardPage(parent), ui(n
     ui->verticalLayout->insertWidget(index + 2, m_offlineButton);
     connect(m_fdzButton, &QPushButton::clicked, this, &LoginWizardPage::addFdzAccount);
     connect(m_offlineButton, &QPushButton::clicked, this, &LoginWizardPage::addOfflineAccount);
-    if (auto* config = FdzLauncherConfigLoader::instance())
-        connect(config, &FdzLauncherConfigLoader::changed, this, &LoginWizardPage::updateButtonStates);
-    connect(APPLICATION->accounts(), &AccountList::listChanged, this, &LoginWizardPage::updateButtonStates);
-
     updateButtonStates();
 }
 
@@ -54,21 +49,16 @@ void LoginWizardPage::retranslate()
 
 void LoginWizardPage::updateButtonStates()
 {
-    const FdzLauncherConfig config = FdzLauncherConfigLoader::current();
-
     // FDZ Launcher: ya no hace falta una cuenta Microsoft; sirve cualquiera de las tres.
     ui->label->setText(QString("<span style=\"font-size:14pt; font-weight:600;\">%1</span>").arg(tr("Añadir una cuenta")));
     ui->label_2->setText(tr("Para jugar a Minecraft necesitas al menos una cuenta. ¿Quieres añadir una ahora?"));
     ui->pushButton->setText(FdzAccountButtons::microsoftName());
 
-    const auto fdz = FdzAccountButtons::fdzAccount(config);
+    const auto fdz = FdzAccountButtons::fdzAccount(FdzAccountButtons::draslUrl());
     m_fdzButton->setText(fdz.text);
     m_fdzButton->setEnabled(fdz.enabled);
 
-    const auto offline = FdzAccountButtons::offline(config);
-    m_offlineButton->setText(offline.text);
-    m_offlineButton->setEnabled(offline.enabled);
-    m_offlineButton->setVisible(offline.visible);
+    m_offlineButton->setText(FdzAccountButtons::offlineName());
 }
 
 void LoginWizardPage::accountAdded(const MinecraftAccountPtr& account)
@@ -94,15 +84,12 @@ void LoginWizardPage::on_pushButton_clicked()
 
 void LoginWizardPage::addFdzAccount()
 {
-    // El botón ya está deshabilitado en estos casos; se vuelve a comprobar por si cambió algo mientras tanto.
-    const FdzLauncherConfig config = FdzLauncherConfigLoader::current();
-    if (!FdzAccountButtons::fdzAccount(config).enabled) {
-        updateButtonStates();
-        return;
-    }
+    const QString drasl = FdzAccountButtons::draslUrl();
+    if (!FdzAccountButtons::fdzAccount(drasl).enabled)
+        return;  // el botón ya está deshabilitado
 
     wizard()->hide();
-    auto account = FdzAccountLoginDialog::newAccount(nullptr, config.drasl);
+    auto account = FdzAccountLoginDialog::newAccount(nullptr, drasl);
     wizard()->show();
     if (account) {
         accountAdded(account);
@@ -111,11 +98,6 @@ void LoginWizardPage::addFdzAccount()
 
 void LoginWizardPage::addOfflineAccount()
 {
-    if (!FdzAccountButtons::offline(FdzLauncherConfigLoader::current()).enabled) {
-        updateButtonStates();
-        return;
-    }
-
     // Mismo flujo que AccountListPage::on_actionAddOffline_triggered.
     ChooseOfflineNameDialog dialog(tr("Please enter your desired username to add your offline account."), this);
     if (dialog.exec() != QDialog::Accepted) {

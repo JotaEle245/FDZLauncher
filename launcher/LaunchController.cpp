@@ -40,7 +40,6 @@
 #include "launch/steps/PrintServers.h"
 #include "minecraft/auth/AccountData.h"
 #include "fdz/FdzAccountButtons.h"
-#include "fdz/FdzLauncherConfig.h"
 #include "minecraft/auth/AccountList.h"
 #include "settings/MissingYggdrasilAgentBehavior.h"
 
@@ -99,8 +98,8 @@ void LaunchController::decideAccount()
         m_accountToUse = accounts->at(instanceAccountIndex);
     }
 
-    // FDZ Launcher: también cuentan la Cuenta FDZ y, si launcher.json las permite, las cuentas sin conexión.
-    const bool hasPlayableAccount = FdzAccountButtons::hasPlayableAccount(accounts, FdzLauncherConfigLoader::current());
+    // FDZ Launcher: también cuentan la Cuenta FDZ y las cuentas sin conexión.
+    const bool hasPlayableAccount = FdzAccountButtons::hasPlayableAccount(accounts);
     if (!hasPlayableAccount) {
         // Tell the user they need to log in at least one account in order to play.
         auto reply = CustomMessageBox::selectable(m_parentWidget, tr("No Accounts"),
@@ -143,19 +142,11 @@ LaunchDecision LaunchController::decideLaunchMode()
         return LaunchDecision::Continue;
     }
 
-    // FDZ Launcher: si launcher.json permite las cuentas sin conexión, juegan normal sin depender de una cuenta Microsoft
-    // (Fjord las lanza en modo Demo si no hay una con Minecraft). Si no las permite, se avisa y se cancela el
-    // lanzamiento; se mira aquí porque la cuenta ya está decidida (incluida la elegida en el selector).
+    // FDZ Launcher: las cuentas sin conexión juegan normal sin depender de una cuenta Microsoft
+    // (Fjord las lanza en modo Demo si no hay una con Minecraft).
     if (m_accountToUse->accountType() == AccountType::Offline) {
-        if (FdzLauncherConfigLoader::current().offlineAllowed) {
-            m_actualLaunchMode = m_wantedLaunchMode;
-            return LaunchDecision::Continue;
-        }
-        CustomMessageBox::selectable(m_parentWidget, tr("Cuenta sin conexión"),
-                                     tr("Las cuentas sin conexión están desactivadas. Usa una cuenta Microsoft o una Cuenta FDZ."),
-                                     QMessageBox::Warning)
-            ->exec();
-        return LaunchDecision::Abort;
+        m_actualLaunchMode = m_wantedLaunchMode;
+        return LaunchDecision::Continue;
     }
 
     const auto* accounts = APPLICATION->accounts();

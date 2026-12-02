@@ -67,7 +67,6 @@ GitHub tiene `cambio/modpacks` en `937348a` (el commit malo). El revert `7381f1d
 
 ```
 index.json                  lista de packs (la escribe el comando)
-launcher.json               configuración de cuentas del launcher (la editas tú)
 .nojekyll                   evita que GitHub procese el sitio
 tools/publicar.py           el comando
 tools/.env                  clave de CurseForge (NO se sube)
@@ -96,21 +95,6 @@ packs/<id>/
     { "id": "evento-a7k2", "oculto": true, "codigo-hash": "3f9a…" }
   ] }
 ```
-
-`launcher.json` (lo editas tú; el launcher lo lee al iniciar y guarda una copia para funcionar sin conexión):
-
-```json
-{ "formato": 1,
-  "cuentas": {
-    "drasl": "",
-    "drasl-anteriores": [],
-    "sin-conexion": true } }
-```
-
-- `drasl`: dirección del servidor de la Cuenta FDZ (por ejemplo `"https://drasl.ejemplo.com/"`). Vacío: la Cuenta FDZ aparece como "Próximamente".
-- `drasl-anteriores`: direcciones que tuvo antes el servidor. Las cuentas que las usen se pasan solas a `drasl`.
-- `sin-conexion`: `false` oculta el botón para crear cuentas sin conexión y no deja jugar con las que ya existen.
-- Si el archivo no existe y no hay copia guardada: `drasl` vacío y `sin-conexion` en `true`.
 
 `packs/keo-1211/fdz.json`. Tú editas `nombre`, `descripcion`, `icono`, `ram-minima-mb`, `mundos.politica`, `servidor`, `primera-vez`, `excluir`, `incluir` y `oculto`; el comando pone `version`, `minecraft`, `loader`, `notas`, `actualizado`, `mundos.archivos`, `servidor.direcciones-anteriores` y `codigo-hash`:
 
