@@ -96,3 +96,6 @@ ecm_add_test(FdzLauncherConfig_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VER
 
 ecm_add_test(FdzAccountMigration_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME FdzAccountMigration)
+
+ecm_add_test(FdzAccountButtons_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME FdzAccountButtons)
