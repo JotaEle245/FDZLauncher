@@ -10,6 +10,7 @@ class QCheckBox;
 class QLineEdit;
 class VersionSelectWidget;
 class QSpinBox;
+class FdzMemoryInput;
 class QPushButton;
 class QVBoxLayout;
 class QHBoxLayout;
@@ -73,11 +74,11 @@ class JavaWizardWidget : public QWidget {
 
     QGroupBox* m_memoryGroupBox = nullptr;
     QGridLayout* m_gridLayout_2 = nullptr;
-    QSpinBox* m_maxMemSpinBox = nullptr;
+    FdzMemoryInput* m_maxMemSpinBox = nullptr;
     QLabel* m_labelMinMem = nullptr;
     QLabel* m_labelMaxMem = nullptr;
     QLabel* m_labelMaxMemIcon = nullptr;
-    QSpinBox* m_minMemSpinBox = nullptr;
+    FdzMemoryInput* m_minMemSpinBox = nullptr;
     QLabel* m_labelPermGen = nullptr;
     QSpinBox* m_permGenSpinBox = nullptr;
 

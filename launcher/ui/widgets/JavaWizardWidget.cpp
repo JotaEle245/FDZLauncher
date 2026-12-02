@@ -20,6 +20,7 @@
 #include "java/JavaInstall.h"
 #include "java/JavaInstallList.h"
 #include "java/JavaUtils.h"
+#include "fdz/ui/FdzMemoryInput.h"
 
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui/java/InstallJavaDialog.h"
@@ -39,8 +40,10 @@ JavaWizardWidget::JavaWizardWidget(QWidget* parent) : QWidget(parent)
     m_memoryTimer = new QTimer(this);
     setupUi();
 
-    connect(m_minMemSpinBox, &QSpinBox::valueChanged, this, &JavaWizardWidget::onSpinBoxValueChanged);
-    connect(m_maxMemSpinBox, &QSpinBox::valueChanged, this, &JavaWizardWidget::onSpinBoxValueChanged);
+    connect(m_minMemSpinBox, &FdzMemoryInput::valueChanged, this, &JavaWizardWidget::onSpinBoxValueChanged);
+    connect(m_maxMemSpinBox, &FdzMemoryInput::valueChanged, this, &JavaWizardWidget::onSpinBoxValueChanged);
+    connect(m_minMemSpinBox, &FdzMemoryInput::unitChanged, m_maxMemSpinBox, &FdzMemoryInput::setUnit);
+    connect(m_maxMemSpinBox, &FdzMemoryInput::unitChanged, m_minMemSpinBox, &FdzMemoryInput::setUnit);
     connect(m_permGenSpinBox, &QSpinBox::valueChanged, this, &JavaWizardWidget::onSpinBoxValueChanged);
     connect(m_memoryTimer, &QTimer::timeout, this, &JavaWizardWidget::memoryValueChanged);
     connect(m_versionWidget, &VersionSelectWidget::selectedVersionChanged, this, &JavaWizardWidget::javaVersionSelected);
@@ -86,11 +89,9 @@ void JavaWizardWidget::setupUi()
     m_labelMinMem->setObjectName(QStringLiteral("labelMinMem"));
     m_gridLayout_2->addWidget(m_labelMinMem, 0, 0, 1, 1);
 
-    m_minMemSpinBox = new QSpinBox(m_memoryGroupBox);
+    m_minMemSpinBox = new FdzMemoryInput(m_memoryGroupBox);
     m_minMemSpinBox->setObjectName(QStringLiteral("minMemSpinBox"));
-    m_minMemSpinBox->setSuffix(QStringLiteral(" MiB"));
-    m_minMemSpinBox->setMinimum(8);
-    m_minMemSpinBox->setMaximum(1048576);
+    m_minMemSpinBox->setRange(8, 1048576);
     m_minMemSpinBox->setSingleStep(128);
     m_labelMinMem->setBuddy(m_minMemSpinBox);
     m_gridLayout_2->addWidget(m_minMemSpinBox, 0, 1, 1, 1);
@@ -99,11 +100,9 @@ void JavaWizardWidget::setupUi()
     m_labelMaxMem->setObjectName(QStringLiteral("labelMaxMem"));
     m_gridLayout_2->addWidget(m_labelMaxMem, 1, 0, 1, 1);
 
-    m_maxMemSpinBox = new QSpinBox(m_memoryGroupBox);
+    m_maxMemSpinBox = new FdzMemoryInput(m_memoryGroupBox);
     m_maxMemSpinBox->setObjectName(QStringLiteral("maxMemSpinBox"));
-    m_maxMemSpinBox->setSuffix(QStringLiteral(" MiB"));
-    m_maxMemSpinBox->setMinimum(8);
-    m_maxMemSpinBox->setMaximum(1048576);
+    m_maxMemSpinBox->setRange(8, 1048576);
     m_maxMemSpinBox->setSingleStep(128);
     m_labelMaxMem->setBuddy(m_maxMemSpinBox);
     m_gridLayout_2->addWidget(m_maxMemSpinBox, 1, 1, 1, 1);
