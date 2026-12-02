@@ -223,6 +223,20 @@ para ver los detalles.</translation>
     </message>
   </context>
   <context>
+    <name>JavaSettingsWidget</name>
+    <message>
+      <source>Memor&amp;y</source>
+      <translation>Memoria RAM</translation>
+    </message>
+  </context>
+  <context>
+    <name>JavaWizardWidget</name>
+    <message>
+      <source>Memory</source>
+      <translation>Memoria RAM</translation>
+    </message>
+  </context>
+  <context>
     <name>LaunchController</name>
     <message>
       <source>Skip</source>
