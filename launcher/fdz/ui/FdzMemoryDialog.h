@@ -11,7 +11,7 @@
 #include <QDialog>
 
 class BaseInstance;
-class QSpinBox;
+class FdzMemoryInput;
 
 class FdzMemoryDialog : public QDialog {
     Q_OBJECT
@@ -25,5 +25,5 @@ class FdzMemoryDialog : public QDialog {
     void save();
 
     BaseInstance* m_instance;
-    QSpinBox* m_maxMemory = nullptr;
+    FdzMemoryInput* m_maxMemory = nullptr;
 };
