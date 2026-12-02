@@ -6,6 +6,7 @@
 #include "FdzMemoryInput.h"
 
 #include <QComboBox>
+#include <QCoreApplication>
 #include <QDoubleSpinBox>
 #include <QHBoxLayout>
 #include <QLocale>
@@ -48,9 +49,10 @@ QString format(int mb)
 {
     if (mb >= MB_PER_GB) {
         QLocale locale;
-        return trimZeros(locale.toString(mb / static_cast<double>(MB_PER_GB), 'f', 1), locale) + " GB";
+        return trimZeros(locale.toString(mb / static_cast<double>(MB_PER_GB), 'f', 1), locale) + " " +
+               QCoreApplication::translate("FdzMemoryUnits", "GB");
     }
-    return QString::number(mb) + " MB";
+    return QString::number(mb) + " " + QCoreApplication::translate("FdzMemoryUnits", "MB");
 }
 }  // namespace FdzMemoryUnits
 

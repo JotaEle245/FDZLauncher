@@ -179,6 +179,17 @@ para ver los detalles.</translation>
     </message>
   </context>
   <context>
+    <name>FdzMemoryUnits</name>
+    <message>
+      <source>GB</source>
+      <translation>GB</translation>
+    </message>
+    <message>
+      <source>MB</source>
+      <translation>MB</translation>
+    </message>
+  </context>
+  <context>
     <name>GetAuthlibInjectorApiLocation</name>
     <message>
       <source>Getting authlib-injector server details</source>
