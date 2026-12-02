@@ -56,6 +56,9 @@ void LoginWizardPage::updateButtonStates()
 {
     const FdzLauncherConfig config = FdzLauncherConfigLoader::current();
 
+    // FDZ Launcher: ya no hace falta una cuenta Microsoft; sirve cualquiera de las tres.
+    ui->label->setText(QString("<span style=\"font-size:14pt; font-weight:600;\">%1</span>").arg(tr("Añadir una cuenta")));
+    ui->label_2->setText(tr("Para jugar a Minecraft necesitas al menos una cuenta. ¿Quieres añadir una ahora?"));
     ui->pushButton->setText(FdzAccountButtons::microsoftName());
 
     const auto fdz = FdzAccountButtons::fdzAccount(config);

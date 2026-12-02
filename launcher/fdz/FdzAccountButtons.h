@@ -49,4 +49,11 @@ State offline(const FdzLauncherConfig& config);
  */
 bool hasPlayableAccount(const AccountList* accounts, const FdzLauncherConfig& config);
 
+/**
+ * Si hay alguna de las tres cuentas (Microsoft o Cuenta FDZ con Minecraft, o una sin conexión), aunque launcher.json
+ * desactive las sin conexión. Decide si el asistente inicial pide una cuenta: con una sin conexión desactivada no se
+ * vuelve a pedir; el aviso sale al pulsar Jugar (Application::launch).
+ */
+bool hasAnyAccount(const AccountList* accounts);
+
 }  // namespace FdzAccountButtons

@@ -1225,9 +1225,8 @@ bool Application::createSetupWizard()
                    !settings()->get("AutomaticJavaSwitch").toBool() && !settings()->get("UserAskedAboutAutomaticJavaDownload").toBool();
     bool pasteInterventionRequired = settings()->get("PastebinURL") != "";
     // FDZ Launcher: el tema y el idioma son fijos (se ponen al iniciar), así que el asistente no los pide
-    // FDZ Launcher: también cuentan la Cuenta FDZ y, si launcher.json las permite, las cuentas sin conexión.
-    bool login = !FdzAccountButtons::hasPlayableAccount(m_accounts.get(), FdzLauncherConfigLoader::current()) &&
-                 capabilities() & Application::SupportsMSA;
+    // FDZ Launcher: solo se pide una cuenta si no hay ninguna de las tres (Microsoft, Cuenta FDZ o sin conexión).
+    bool login = !FdzAccountButtons::hasAnyAccount(m_accounts.get()) && capabilities() & Application::SupportsMSA;
     bool wizardRequired = javaRequired || pasteInterventionRequired || askjava || login;
     if (wizardRequired) {
         m_themeManager->applyCurrentlySelectedTheme(true);

@@ -38,4 +38,4 @@ Pon la nueva en `drasl` y agrega la vieja a `drasl-anteriores`. Las cuentas que 
 
 ### Desactivar las cuentas sin conexión
 
-Pon `"sin-conexion": false`. Desaparece el botón para crearlas. Las cuentas sin conexión que ya existen siguen en la lista, pero al pulsar Jugar con una de ellas aparece "Las cuentas sin conexión están desactivadas. Usa una cuenta Microsoft o una Cuenta FDZ." y el juego no arranca.
+Pon `"sin-conexion": false`. Desaparece el botón para crearlas. Las cuentas sin conexión que ya existen siguen en la lista, pero al pulsar Jugar con una de ellas aparece "Las cuentas sin conexión están desactivadas. Usa una cuenta Microsoft o una Cuenta FDZ." y el juego no arranca. El asistente del primer inicio no las vuelve a pedir: solo aparece si no hay ninguna cuenta.

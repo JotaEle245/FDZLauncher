@@ -54,4 +54,11 @@ bool hasPlayableAccount(const AccountList* accounts, const FdzLauncherConfig& co
     return false;
 }
 
+bool hasAnyAccount(const AccountList* accounts)
+{
+    FdzLauncherConfig offlineAllowed;
+    offlineAllowed.offlineAllowed = true;
+    return hasPlayableAccount(accounts, offlineAllowed);
+}
+
 }  // namespace FdzAccountButtons
