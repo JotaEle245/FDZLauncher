@@ -130,6 +130,8 @@ void FdzLauncherConfigLoader::fetch()
 
     m_job.reset(new NetJob(tr("Configuración del launcher"), APPLICATION->network()));
     m_job->addNetAction(download);
+    // Se consulta en segundo plano: si falla (sin internet, 404) se sigue con la copia local sin molestar con diálogos.
+    m_job->setAskRetry(false);
 
     connect(m_job.get(), &NetJob::succeeded, this, [this] {
         FdzLauncherConfig fresh;
