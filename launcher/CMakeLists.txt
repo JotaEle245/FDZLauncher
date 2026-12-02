@@ -798,6 +798,8 @@ SET(LAUNCHER_SOURCES
     fdz/ui/FdzAccountLoginDialog.cpp
     fdz/ui/FdzMemoryDialog.h
     fdz/ui/FdzMemoryDialog.cpp
+    fdz/ui/FdzMemoryInput.h
+    fdz/ui/FdzMemoryInput.cpp
     fdz/ui/FdzNewsDialog.h
     fdz/ui/FdzNewsDialog.cpp
     fdz/ui/FdzPalette.h
