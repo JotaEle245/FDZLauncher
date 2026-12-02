@@ -212,6 +212,7 @@ void FdzPackIndexTask::executeTask()
     m_response = response;
 
     m_job.reset(new NetJob(tr("Índice de modpacks"), APPLICATION->network()));
+    m_job->setAskRetry(false);  // en segundo plano: si falla se usa la copia guardada, sin ventana de error
     m_job->addNetAction(download);
 
     connect(m_job.get(), &NetJob::succeeded, this, [this] {

@@ -109,6 +109,7 @@ void FdzNewsTask::executeTask()
     auto [download, response] = Net::Download::makeByteArray(url);
     m_response = response;
     m_job.reset(new NetJob(tr("Noticias del modpack"), APPLICATION->network()));
+    m_job->setAskRetry(false);  // en segundo plano: si falla se usa la copia guardada, sin ventana de error
     m_job->addNetAction(download);
 
     connect(m_job.get(), &NetJob::succeeded, this, [this] {

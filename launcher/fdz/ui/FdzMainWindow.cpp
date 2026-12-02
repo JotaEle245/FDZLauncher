@@ -1207,6 +1207,7 @@ void FdzMainWindow::loadPackIcon(const FdzPackEntry& entry)
         m_packIcons.insert(id, cached.scaled(96, 96, Qt::KeepAspectRatio, Qt::SmoothTransformation));
 
     auto job = makeShared<NetJob>(tr("Ícono de %1").arg(entry.name), APPLICATION->network());
+    job->setAskRetry(false);  // en segundo plano: sin ícono se usa el de la instancia, sin ventana de error
     job->addNetAction(Net::Download::makeCached(url, cacheEntry));
     connect(job.get(), &NetJob::succeeded, this, [this, path, id] {
         const QPixmap pixmap(path);
@@ -1388,6 +1389,7 @@ void FdzMainWindow::fetchHiddenMeta(const FdzPackEntry& stub)
         return;
     auto [download, body] = Net::Download::makeByteArray(url);
     auto job = makeShared<NetJob>(tr("Datos del modpack"), APPLICATION->network());
+    job->setAskRetry(false);  // en segundo plano: si falla se usa la copia guardada, sin ventana de error
     job->addNetAction(download);
     QByteArray* response = body;  // vive mientras viva la descarga, que la guarda el trabajo
     connect(job.get(), &NetJob::succeeded, this, [this, response, stub, id, cacheFile] {
