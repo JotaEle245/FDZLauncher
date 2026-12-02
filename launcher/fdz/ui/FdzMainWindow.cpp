@@ -8,10 +8,14 @@
 #include <QAction>
 #include <QApplication>
 #include <QCloseEvent>
+#include <QDateTime>
+#include <QDir>
+#include <QSet>
 #include <QFrame>
 #include <QGraphicsDropShadowEffect>
 #include <QGuiApplication>
 #include <QHBoxLayout>
+#include <QInputDialog>
 #include <QLabel>
 #include <QListWidget>
 #include <QMenu>
@@ -34,14 +38,24 @@
 #include "BaseInstance.h"
 #include "BuildConfig.h"
 #include "DesktopServices.h"
+#include "FdzMemoryDialog.h"
+#include "FdzNewsDialog.h"
 #include "FdzPalette.h"
+#include "FileSystem.h"
 #include "InstanceCopyTask.h"
 #include "InstanceDirUpdate.h"
 #include "InstanceList.h"
 #include "MMCTime.h"
 #include "QObjectPtr.h"
+#include "fdz/modpacks/FdzInstanceCreationTask.h"
+#include "fdz/modpacks/FdzPackFormat.h"
+#include "fdz/modpacks/FdzPackState.h"
 #include "icons/IconList.h"
+#include "minecraft/MinecraftInstance.h"
+#include "minecraft/PackProfile.h"
 #include "minecraft/auth/AccountList.h"
+#include "net/Download.h"
+#include "net/NetJob.h"
 #include "minecraft/auth/MinecraftAccount.h"
 #include "settings/SettingsObject.h"
 #include "ui/MainWindow.h"
@@ -64,6 +78,12 @@ constexpr int kDrawerWidth = 270;  // panel lateral (menú)
 constexpr int kCornerRadius = 12;
 constexpr int kTileWidth = 112;
 constexpr int kPingIntervalMs = 60 * 1000;
+constexpr int kIndexIntervalMs = 10 * 60 * 1000;
+constexpr int kCardTextWidth = 520;  // ancho del texto de la ficha (la ventana mide al menos 820)
+
+// Los packs del repo que todavía no están instalados llevan este prefijo en su clave de la lista
+// (las claves de instancias son nombres de carpeta, que en Windows no pueden tener ":").
+const QString kRemotePrefix = QStringLiteral("fdz:");
 
 QPointer<FdzMainWindow> s_current;
 
@@ -90,6 +110,8 @@ QToolButton#FdzProfile::menu-indicator { image: none; }
 #FdzHero QLabel { color: @text@; background: transparent; }
 QLabel#FdzPackName { font-size: 30px; font-weight: 700; color: #ffffff; }
 QLabel#FdzPackInfo { color: @muted@; font-size: 13px; }
+QLabel#FdzPackDescription { color: @text@; font-size: 14px; }
+QLabel#FdzPackNotes { color: @muted@; font-size: 12px; }
 QLabel#FdzPlayTime { color: @muted@; font-size: 12px; }
 
 QPushButton#FdzPlay { background: @accent@; color: #ffffff; border: none; border-radius: 12px;
@@ -242,6 +264,63 @@ void splitAddress(const QString& address, QString& host, int& port)
     }
 }
 
+QString loaderDisplayName(const QString& type)
+{
+    if (type == "neoforge")
+        return "NeoForge";
+    if (type == "forge")
+        return "Forge";
+    if (type == "fabric")
+        return "Fabric";
+    if (type == "quilt")
+        return "Quilt";
+    return type;
+}
+
+// "Minecraft 1.21.1 · NeoForge 21.1.266", según los componentes de la instancia
+QString installedVersionsLine(BaseInstance* instance)
+{
+    // Un modpack de FDZ guarda sus versiones en el estado de la instalación; así se muestran al instante,
+    // sin esperar a que el launcher termine de cargar los componentes de la instancia recién creada.
+    FdzPack::InstalledState state;
+    FdzPack::PackMeta meta;
+    QString ignored;
+    if (instance->isFdzPack() && FdzPack::InstalledState::load(FS::PathCombine(instance->instanceRoot(), "fdz-estado.json"), state) &&
+        FdzPack::parsePackMeta(state.metaText.toUtf8(), meta, ignored)) {
+        return QStringLiteral("Minecraft %1 · %2 %3").arg(meta.minecraft, loaderDisplayName(meta.loaderType), meta.loaderVersion);
+    }
+
+    auto* minecraft = dynamic_cast<MinecraftInstance*>(instance);
+    if (!minecraft)
+        return QString();
+    auto* components = minecraft->getPackProfile();
+    QStringList parts;
+    const QString game = components->getComponentVersion("net.minecraft");
+    if (!game.isEmpty())
+        parts << QStringLiteral("Minecraft %1").arg(game);
+    for (const QString& type : { "neoforge", "forge", "fabric", "quilt" }) {
+        const QString version = components->getComponentVersion(FdzPack::loaderComponentUid(type));
+        if (!version.isEmpty()) {
+            parts << QStringLiteral("%1 %2").arg(loaderDisplayName(type), version);
+            break;
+        }
+    }
+    return parts.join(" · ");
+}
+
+// Dirección del servidor del modpack instalado (de su fdz.json guardado); vacía si no tiene
+QString installedServerAddress(BaseInstance* instance)
+{
+    FdzPack::InstalledState state;
+    if (!FdzPack::InstalledState::load(FS::PathCombine(instance->instanceRoot(), "fdz-estado.json"), state))
+        return QString();
+    FdzPack::PackMeta meta;
+    QString ignored;
+    if (!FdzPack::parsePackMeta(state.metaText.toUtf8(), meta, ignored))
+        return QString();
+    return meta.server.address;
+}
+
 }  // namespace
 
 // ------------------------------------------------------------------ creación
@@ -332,9 +411,23 @@ FdzMainWindow::FdzMainWindow(MainWindow* classic) : QWidget(nullptr, Qt::Window 
     connect(m_pingTimer, &QTimer::timeout, this, &FdzMainWindow::refreshServerStatus);
     m_pingTimer->start();
 
+    // Packs ocultos que el jugador ya desbloqueó con un código (se guardan para no pedirlo otra vez)
+    APPLICATION->settings()->getOrRegisterSetting("FdzUnlockedPacks", QString());
+    for (const QString& id : APPLICATION->settings()->get("FdzUnlockedPacks").toString().split(',', Qt::SkipEmptyParts)) {
+        if (FdzPackIndex::isValidId(id))
+            m_unlocked.insert(id);
+    }
+
     m_selectedId = APPLICATION->settings()->get("SelectedInstance").toString();
     reloadInstances();
     refreshProfile();
+
+    // Lista de modpacks del repo: al abrir y cada 10 minutos. Sin conexión se usa la última copia.
+    m_indexTimer = new QTimer(this);
+    m_indexTimer->setInterval(kIndexIntervalMs);
+    connect(m_indexTimer, &QTimer::timeout, this, &FdzMainWindow::refreshIndex);
+    m_indexTimer->start();
+    refreshIndex();
 }
 
 FdzMainWindow::~FdzMainWindow() = default;
@@ -431,7 +524,22 @@ QWidget* FdzMainWindow::buildHero()
     m_packInfo->setAlignment(Qt::AlignCenter);
     m_packInfo->setWordWrap(true);
     layout->addWidget(m_packInfo);
-    layout->addSpacing(26);
+    layout->addSpacing(10);
+
+    // Ficha del pack: descripción corta y novedades de la última versión (solo si el pack las trae)
+    m_packDescription = makeLabel(hero, "FdzPackDescription");
+    m_packDescription->setAlignment(Qt::AlignCenter);
+    m_packDescription->setWordWrap(true);
+    m_packDescription->setFixedWidth(kCardTextWidth);  // ancho fijo: con otro ajuste el texto se corta en una sola línea
+    layout->addWidget(m_packDescription, 0, Qt::AlignHCenter);
+    layout->addSpacing(6);
+
+    m_packNotes = makeLabel(hero, "FdzPackNotes");
+    m_packNotes->setAlignment(Qt::AlignCenter);
+    m_packNotes->setWordWrap(true);
+    m_packNotes->setFixedWidth(kCardTextWidth);
+    layout->addWidget(m_packNotes, 0, Qt::AlignHCenter);
+    layout->addSpacing(20);
 
     m_playButton = new QPushButton(tr("JUGAR"), hero);
     m_playButton->setObjectName("FdzPlay");
@@ -505,6 +613,18 @@ QWidget* FdzMainWindow::buildBottomArea()
     footer->addStretch(1);
     m_newsLabel = makeLabel(area, "FdzFooter", tr("Todavía no hay noticias de este modpack."));
     m_newsLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    m_newsLabel->setTextFormat(Qt::RichText);
+    m_newsLabel->setCursor(Qt::ArrowCursor);
+    QPalette newsPalette = m_newsLabel->palette();
+    newsPalette.setColor(QPalette::Link, Fdz::kAccentSoft);
+    m_newsLabel->setPalette(newsPalette);
+    connect(m_newsLabel, &QLabel::linkActivated, this, [this](const QString&) {
+        const QList<FdzPack::NewsItem> news = m_news.value(selectedPackId());
+        if (!news.isEmpty()) {
+            FdzNewsDialog dialog(selectedPackName(), news, this);
+            dialog.exec();
+        }
+    });
     footer->addWidget(m_newsLabel);
     layout->addLayout(footer);
     return area;
@@ -541,15 +661,26 @@ void FdzMainWindow::buildDrawer()
 
     layout->addWidget(makeLabel(menu, "FdzSection", tr("MODPACK")));
     auto instanceButton = makeDrawerButton(menu, tr("Modpack seleccionado"), true);
+    m_instanceButton = instanceButton;
     auto instanceMenu = new QMenu(instanceButton);
-    instanceMenu->addAction(tr("Editar"), this, &FdzMainWindow::editSelected);
+    // Los modpacks de FDZ son cerrados: en vez de Editar, Exportar y Copiar solo se ofrece ajustar la memoria
+    // (ver updateInstanceMenu).
+    m_editAction = instanceMenu->addAction(tr("Editar"), this, &FdzMainWindow::editSelected);
+    m_memoryAction = instanceMenu->addAction(tr("Memoria…"), this, &FdzMainWindow::editSelected);
     instanceMenu->addAction(tr("Abrir carpeta"), this, &FdzMainWindow::openSelectedFolder);
-    instanceMenu->addAction(tr("Exportar"), this, &FdzMainWindow::exportSelected);
-    instanceMenu->addAction(tr("Copiar"), this, &FdzMainWindow::copySelected);
+    m_exportAction = instanceMenu->addAction(tr("Exportar"), this, &FdzMainWindow::exportSelected);
+    m_copyAction = instanceMenu->addAction(tr("Copiar"), this, &FdzMainWindow::copySelected);
     instanceMenu->addSeparator();
     instanceMenu->addAction(tr("Borrar"), this, &FdzMainWindow::deleteSelected);
     instanceButton->setMenu(instanceMenu);
     layout->addWidget(instanceButton);
+
+    auto codeButton = makeDrawerButton(menu, tr("Código de acceso…"));
+    connect(codeButton, &QPushButton::clicked, this, [this] {
+        closeDrawer();
+        unlockWithCode();
+    });
+    layout->addWidget(codeButton);
 
     layout->addWidget(makeLabel(menu, "FdzSection", tr("LAUNCHER")));
     auto settingsButton = makeDrawerButton(menu, tr("Ajustes"));
@@ -757,18 +888,39 @@ void FdzMainWindow::reloadInstances()
     QSignalBlocker blocker(m_packList);
     m_packList->clear();
     QListWidgetItem* toSelect = nullptr;
+    QSet<QString> installedPacks;  // ids de los modpacks del repo que ya están instalados
     for (int row = 0; row < instances->rowCount(); ++row) {
         const QString id = instances->data(instances->index(row), InstanceList::InstanceIDRole).toString();
         auto instance = instances->getInstanceById(id);
         if (!instance)
             continue;
-        auto item = new QListWidgetItem(APPLICATION->icons()->getIcon(instance->iconKey()), instance->name(), m_packList);
+        const FdzPackEntry* remote = remoteEntryFor(instance);
+        if (instance->isFdzPack())
+            installedPacks.insert(instance->getManagedPackID());
+        auto item = new QListWidgetItem(QIcon(packPixmap(remote, instance)), instance->name(), m_packList);
         item->setData(Qt::UserRole, id);
         item->setToolTip(instance->name());
         item->setTextAlignment(Qt::AlignHCenter | Qt::AlignTop);
         if (id == m_selectedId)
             toSelect = item;
     }
+    // Modpacks del repo que todavía no están instalados: se instalan al pulsar Jugar.
+    if (m_indexLoaded) {
+        for (const FdzPackEntry* entry : visibleRemoteEntries()) {
+            if (installedPacks.contains(entry->id))
+                continue;
+            const QString key = kRemotePrefix + entry->id;
+            auto item = new QListWidgetItem(QIcon(packPixmap(entry, nullptr)), entry->name, m_packList);
+            item->setData(Qt::UserRole, key);
+            item->setToolTip(tr("%1 (se instala al jugar)").arg(entry->name));
+            item->setTextAlignment(Qt::AlignHCenter | Qt::AlignTop);
+            if (key == m_selectedId)
+                toSelect = item;
+        }
+    }
+    m_emptyHint->setText(m_indexFailed ? tr("No se pudo consultar los modpacks. Revisa tu conexión.")
+                         : m_indexLoaded ? tr("Todavía no hay modpacks disponibles.")
+                                         : tr("Consultando los modpacks…"));
     if (!toSelect && m_packList->count() > 0)
         toSelect = m_packList->item(0);
     if (toSelect) {
@@ -787,7 +939,7 @@ void FdzMainWindow::reloadInstances()
 void FdzMainWindow::selectInstance(const QString& id)
 {
     m_selectedId = id;
-    if (!id.isEmpty())
+    if (!id.isEmpty() && !id.startsWith(kRemotePrefix))
         APPLICATION->settings()->set("SelectedInstance", id);
 
     if (auto instance = selectedInstance()) {
@@ -796,6 +948,7 @@ void FdzMainWindow::selectInstance(const QString& id)
     refreshPackCard();
     refreshPlayTime();
     refreshServerStatus();
+    refreshNews();
 }
 
 BaseInstance* FdzMainWindow::selectedInstance() const
@@ -805,24 +958,80 @@ BaseInstance* FdzMainWindow::selectedInstance() const
     return APPLICATION->instances()->getInstanceById(m_selectedId);
 }
 
+void FdzMainWindow::updateInstanceMenu()
+{
+    if (!m_editAction)
+        return;  // el menú todavía no se armó
+    auto instance = selectedInstance();
+    m_instanceButton->setEnabled(instance != nullptr);  // un modpack por instalar todavía no tiene nada que editar
+    const bool closed = instance && instance->isFdzPack();
+    m_editAction->setVisible(!closed);
+    m_exportAction->setVisible(!closed);
+    m_copyAction->setVisible(!closed);
+    m_memoryAction->setVisible(closed);
+}
+
 void FdzMainWindow::refreshPackCard()
 {
+    updateInstanceMenu();
     auto instance = selectedInstance();
-    m_packIcon->setVisible(instance != nullptr);
-    if (!instance) {
+    const FdzPackEntry* remote = instance ? remoteEntryFor(instance) : selectedRemote();
+
+    m_packIcon->setVisible(instance != nullptr || remote != nullptr);
+    m_packDescription->clear();
+    m_packNotes->clear();
+    if (!instance && !remote) {
         m_packIcon->clear();
-        m_packName->setText(tr("No hay modpacks instalados"));
-        m_packInfo->setText(tr("Todavía no hay nada que jugar."));
+        m_packName->setText(m_indexLoaded ? tr("No hay modpacks disponibles") : tr("No hay modpacks instalados"));
+        m_packInfo->setText(m_indexFailed ? tr("No se pudo consultar los modpacks. Revisa tu conexión.") : tr("Todavía no hay nada que jugar."));
         m_playButton->setEnabled(false);
         m_playButton->setText(tr("JUGAR"));
+        m_packDescription->setVisible(false);
+        m_packNotes->setVisible(false);
         return;
     }
-    m_packIcon->setPixmap(APPLICATION->icons()->getIcon(instance->iconKey()).pixmap(96, 96));
-    m_packName->setText(instance->name());
-    m_packInfo->setText(instance->getStatusbarDescription());
-    const bool running = instance->isRunning();
-    m_playButton->setEnabled(!running);
-    m_playButton->setText(running ? tr("JUGANDO…") : tr("JUGAR"));
+
+    m_packIcon->setPixmap(packPixmap(remote, instance));
+    QString info;
+    if (instance) {
+        m_packName->setText(instance->name());
+        if (instance->isFdzPack()) {
+            QStringList parts;
+            if (!instance->getManagedPackVersionName().isEmpty())
+                parts << tr("Modpack %1").arg(instance->getManagedPackVersionName());
+            const QString versions = installedVersionsLine(instance);
+            if (!versions.isEmpty())
+                parts << versions;
+            info = parts.join(" · ");
+            // El modpack se actualiza solo al jugar; aquí solo se avisa de que hay algo nuevo.
+            if (remote && remote->version != instance->getManagedPackVersionName())
+                info += "\n" + tr("Hay una actualización (%1): se instala al jugar.").arg(remote->version);
+        } else {
+            info = instance->getStatusbarDescription();
+        }
+    } else {
+        m_packName->setText(remote->name);
+        info = tr("Modpack %1 · Minecraft %2 · %3 %4")
+                   .arg(remote->version, remote->minecraft, loaderDisplayName(remote->loaderType), remote->loaderVersion) +
+               "\n" + tr("Todavía no está instalado: se descarga al jugar.");
+    }
+    m_packInfo->setText(info);
+
+    if (remote) {
+        m_packDescription->setText(remote->description);
+        if (!remote->notes.isEmpty())
+            m_packNotes->setText(tr("Novedades de la versión %1: %2").arg(remote->version, remote->notes));
+    }
+    // Los textos largos se parten en varias líneas: hay que darles la altura que ocupan con el ancho fijo
+    // (el layout, con el texto centrado, no la calcula solo y deja pasar solo la primera línea).
+    for (QLabel* label : { m_packDescription, m_packNotes }) {
+        label->setVisible(!label->text().isEmpty());
+        label->setFixedHeight(label->text().isEmpty() ? 0 : label->heightForWidth(kCardTextWidth));
+    }
+
+    const bool running = instance && instance->isRunning();
+    m_playButton->setEnabled(!running && !m_installing);
+    m_playButton->setText(running ? tr("JUGANDO…") : m_installing ? tr("INSTALANDO…") : tr("JUGAR"));
 }
 
 void FdzMainWindow::refreshProfile()
@@ -860,8 +1069,20 @@ void FdzMainWindow::setServerState(const QString& text, const QColor& dot)
 void FdzMainWindow::refreshServerStatus()
 {
     auto instance = selectedInstance();
-    const QString address = instance ? instance->settings()->get("JoinServerOnLaunchAddress").toString() : QString();
-    const bool joins = instance && instance->settings()->get("JoinServerOnLaunch").toBool();
+    QString address;
+    bool joins = false;
+    if (instance && instance->isFdzPack()) {
+        // El servidor de un modpack de FDZ viene en su fdz.json
+        address = installedServerAddress(instance);
+        joins = !address.isEmpty();
+    } else if (instance) {
+        address = instance->settings()->get("JoinServerOnLaunchAddress").toString();
+        joins = instance->settings()->get("JoinServerOnLaunch").toBool();
+    }
+    if (!instance && selectedRemote()) {
+        setServerState(tr("El estado del servidor aparece cuando el modpack está instalado."), Fdz::kMuted);
+        return;
+    }
     if (!instance || !joins || address.trimmed().isEmpty()) {
         setServerState(tr("Este modpack no tiene servidor configurado."), Fdz::kMuted);
         return;
@@ -893,9 +1114,356 @@ void FdzMainWindow::refreshServerStatus()
 void FdzMainWindow::playSelected()
 {
     auto instance = selectedInstance();
-    if (instance && !instance->isRunning()) {
-        APPLICATION->launch(instance);
+    if (instance) {
+        if (!instance->isRunning())
+            APPLICATION->launch(instance);  // un modpack de FDZ se actualiza solo antes de arrancar (FdzPackSyncStep)
+        return;
     }
+    if (const FdzPackEntry* remote = selectedRemote())
+        installAndPlay(*remote);
+}
+
+void FdzMainWindow::installAndPlay(const FdzPackEntry& entry)
+{
+    if (m_installing)
+        return;
+    m_installing = true;
+    refreshPackCard();
+
+    const QString id = entry.id;
+    const QUrl folder = FdzPackIndex::packUrl(QUrl(BuildConfig.FDZ_PACKS_URL), id);
+    unique_qobject_ptr<Task> task(APPLICATION->instances()->wrapInstanceTask(new FdzInstanceCreationTask(id, folder)));
+    QString failure;
+    connect(task.get(), &Task::failed, this, [&failure](QString reason) { failure = reason; });
+    ProgressDialog progress(this);
+    progress.setSkipButton(true, tr("Cancelar"));
+    progress.execWithTask(task.get());
+    m_installing = false;
+
+    if (!task->wasSuccessful()) {
+        refreshPackCard();
+        if (!failure.isEmpty())
+            CustomMessageBox::selectable(this, tr("No se pudo instalar el modpack"), failure, QMessageBox::Critical)->show();
+        return;
+    }
+
+    // Instalado: se elige y se juega.
+    auto instances = APPLICATION->instances();
+    for (int row = 0; row < instances->rowCount(); ++row) {
+        const QString instanceId = instances->data(instances->index(row), InstanceList::InstanceIDRole).toString();
+        auto instance = instances->getInstanceById(instanceId);
+        if (instance && instance->isFdzPack() && instance->getManagedPackID() == id) {
+            m_selectedId = instanceId;
+            reloadInstances();
+            APPLICATION->launch(instance);
+            return;
+        }
+    }
+    reloadInstances();
+}
+
+// ------------------------------------------------------------------ modpacks del repo
+
+void FdzMainWindow::refreshIndex()
+{
+    if (m_indexTask)
+        return;
+    auto* task = new FdzPackIndexTask;
+    m_indexTask = task;
+    connect(task, &Task::succeeded, this, [this, task] {
+        m_index = task->index();
+        m_indexLoaded = true;
+        m_indexFromCache = task->fromCache();
+        m_indexFailed = false;
+        loadHiddenEntries();
+        for (const FdzPackEntry* entry : visibleRemoteEntries())
+            loadPackIcon(*entry);
+        reloadInstances();
+    });
+    connect(task, &Task::failed, this, [this] {
+        m_indexFailed = true;
+        if (!m_indexLoaded)
+            reloadInstances();
+    });
+    connect(task, &Task::finished, task, &QObject::deleteLater);
+    task->start();
+}
+
+void FdzMainWindow::loadPackIcon(const FdzPackEntry& entry)
+{
+    if (entry.icon.isEmpty())
+        return;
+    const QUrl url = FdzPack::fileUrl(FdzPackIndex::packUrl(QUrl(BuildConfig.FDZ_PACKS_URL), entry.id), entry.icon);
+    if (url.isEmpty())
+        return;
+
+    // El ícono se guarda en la caché del launcher: se ve al instante y también sin conexión.
+    auto cacheEntry = APPLICATION->metacache()->resolveEntry("general", "fdz/icons/" + entry.id + ".png");
+    cacheEntry->setStale(true);
+    const QString path = cacheEntry->getFullPath();
+    const QString id = entry.id;
+    const QPixmap cached(path);
+    if (!cached.isNull())
+        m_packIcons.insert(id, cached.scaled(96, 96, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+
+    auto job = makeShared<NetJob>(tr("Ícono de %1").arg(entry.name), APPLICATION->network());
+    job->addNetAction(Net::Download::makeCached(url, cacheEntry));
+    connect(job.get(), &NetJob::succeeded, this, [this, path, id] {
+        const QPixmap pixmap(path);
+        if (pixmap.isNull())
+            return;
+        m_packIcons.insert(id, pixmap.scaled(96, 96, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+        applyPackIcons();
+    });
+    connect(job.get(), &NetJob::finished, this, [this, raw = job.get()] {
+        m_iconJobs.removeIf([raw](const NetJob::Ptr& other) { return other.get() == raw; });
+    });
+    m_iconJobs.append(job);
+    job->start();
+}
+
+void FdzMainWindow::applyPackIcons()
+{
+    for (int i = 0; i < m_packList->count(); ++i) {
+        auto item = m_packList->item(i);
+        const QString key = item->data(Qt::UserRole).toString();
+        QString packId;
+        if (key.startsWith(kRemotePrefix)) {
+            packId = key.mid(kRemotePrefix.size());
+        } else if (auto instance = APPLICATION->instances()->getInstanceById(key); instance && instance->isFdzPack()) {
+            packId = instance->getManagedPackID();
+        }
+        if (!packId.isEmpty() && m_packIcons.contains(packId))
+            item->setIcon(QIcon(m_packIcons.value(packId)));
+    }
+    refreshPackCard();
+}
+
+QString FdzMainWindow::selectedPackId() const
+{
+    if (auto instance = selectedInstance())
+        return instance->isFdzPack() ? instance->getManagedPackID() : QString();
+    if (const FdzPackEntry* remote = selectedRemote())
+        return remote->id;
+    return QString();
+}
+
+QString FdzMainWindow::selectedPackName() const
+{
+    if (auto instance = selectedInstance())
+        return instance->name();
+    if (const FdzPackEntry* remote = selectedRemote())
+        return remote->name;
+    return QString();
+}
+
+void FdzMainWindow::refreshNews()
+{
+    const QString id = selectedPackId();
+    if (id.isEmpty()) {
+        m_newsLabel->setText(tr("Este modpack no tiene noticias."));
+        return;
+    }
+    updateNewsLabel();
+
+    // Se consultan al elegir el pack, y no más de una vez cada 5 minutos por pack.
+    constexpr qint64 kNewsRefreshMs = 5 * 60 * 1000;
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    if (m_newsFetchedAt.contains(id) && now - m_newsFetchedAt.value(id) < kNewsRefreshMs)
+        return;
+    if (m_newsTask && m_newsTaskPack == id)
+        return;
+    if (m_newsTask)
+        m_newsTask->abort();
+
+    auto* task = new FdzNewsTask(id, FdzPackIndex::packUrl(QUrl(BuildConfig.FDZ_PACKS_URL), id));
+    m_newsTask = task;
+    m_newsTaskPack = id;
+    connect(task, &Task::succeeded, this, [this, task, id] {
+        m_news.insert(id, task->news());
+        m_newsFetchedAt.insert(id, QDateTime::currentMSecsSinceEpoch());
+        if (selectedPackId() == id)
+            updateNewsLabel();
+    });
+    connect(task, &Task::failed, this, [this, id] {
+        // Sin noticias (el pack no tiene news.json) o sin conexión y sin copia: se queda el mensaje de "no hay".
+        m_news.insert(id, QList<FdzPack::NewsItem>());
+        m_newsFetchedAt.insert(id, QDateTime::currentMSecsSinceEpoch());
+        if (selectedPackId() == id)
+            updateNewsLabel();
+    });
+    connect(task, &Task::finished, task, &QObject::deleteLater);
+    task->start();
+}
+
+void FdzMainWindow::updateNewsLabel()
+{
+    const QString id = selectedPackId();
+    const QList<FdzPack::NewsItem> news = m_news.value(id);
+    if (news.isEmpty()) {
+        m_newsLabel->setText(m_newsFetchedAt.contains(id) ? tr("Todavía no hay noticias de este modpack.") : tr("Buscando noticias…"));
+        m_newsLabel->setCursor(Qt::ArrowCursor);
+        return;
+    }
+    const FdzPack::NewsItem& latest = news.first();
+    m_newsLabel->setText(tr("Novedades: <a href=\"noticias\">%1</a> · %2")
+                             .arg(latest.title.toHtmlEscaped().replace(' ', "&nbsp;"), latest.date.toHtmlEscaped()));
+    m_newsLabel->setCursor(Qt::PointingHandCursor);
+}
+
+const FdzPackEntry* FdzMainWindow::selectedRemote() const
+{
+    if (!m_selectedId.startsWith(kRemotePrefix))
+        return nullptr;
+    return entryById(m_selectedId.mid(kRemotePrefix.size()));
+}
+
+const FdzPackEntry* FdzMainWindow::remoteEntryFor(BaseInstance* instance) const
+{
+    if (!instance || !instance->isFdzPack())
+        return nullptr;
+    return entryById(instance->getManagedPackID());
+}
+
+const FdzPackEntry* FdzMainWindow::entryById(const QString& id) const
+{
+    // Un pack oculto solo tiene datos (nombre, versiones...) si se desbloqueó o ya está instalado.
+    if (auto it = m_hiddenEntries.constFind(id); it != m_hiddenEntries.constEnd())
+        return &it.value();
+    const FdzPackEntry* entry = m_index.find(id);
+    return entry && !entry->hidden ? entry : nullptr;
+}
+
+QList<const FdzPackEntry*> FdzMainWindow::visibleRemoteEntries() const
+{
+    QList<const FdzPackEntry*> visible;
+    for (const FdzPackEntry& entry : m_index.packs) {
+        if (!entry.hidden) {
+            visible.append(&entry);
+        } else if (m_admin || m_unlocked.contains(entry.id)) {
+            // los ocultos solo en modo administrador o con su código, y cuando ya se conocen sus datos
+            if (auto it = m_hiddenEntries.constFind(entry.id); it != m_hiddenEntries.constEnd())
+                visible.append(&it.value());
+        }
+    }
+    return visible;
+}
+
+// Packs ocultos: la entrada del índice solo trae el id y el hash del código; sus datos están en su fdz.json.
+// Se piden los de los packs que el jugador desbloqueó, los ya instalados y, en modo administrador, todos.
+void FdzMainWindow::loadHiddenEntries()
+{
+    QSet<QString> installed;
+    auto instances = APPLICATION->instances();
+    for (int row = 0; row < instances->rowCount(); ++row) {
+        auto instance = instances->getInstanceById(instances->data(instances->index(row), InstanceList::InstanceIDRole).toString());
+        if (instance && instance->isFdzPack())
+            installed.insert(instance->getManagedPackID());
+    }
+    for (const FdzPackEntry& stub : m_index.packs) {
+        if (stub.hidden && (m_admin || m_unlocked.contains(stub.id) || installed.contains(stub.id)))
+            fetchHiddenMeta(stub);
+    }
+}
+
+void FdzMainWindow::fetchHiddenMeta(const FdzPackEntry& stub)
+{
+    const QString id = stub.id;
+    const QString cacheFile = QDir("cache").absoluteFilePath("fdz/hidden/" + id + ".json");
+
+    // Primero la copia guardada (así se ve también sin conexión); después se pide la versión al día.
+    if (!m_hiddenEntries.contains(id)) {
+        FdzPack::PackMeta meta;
+        QString ignored;
+        try {
+            if (FdzPack::parsePackMeta(FS::read(cacheFile), meta, ignored) && meta.id == id)
+                m_hiddenEntries.insert(id, FdzPackIndex::hiddenEntryFromMeta(stub, meta));
+        } catch (const Exception&) {
+            // todavía no hay copia
+        }
+    }
+
+    const QUrl url = FdzPack::fileUrl(FdzPackIndex::packUrl(QUrl(BuildConfig.FDZ_PACKS_URL), id), "fdz.json");
+    if (url.isEmpty())
+        return;
+    auto [download, body] = Net::Download::makeByteArray(url);
+    auto job = makeShared<NetJob>(tr("Datos del modpack"), APPLICATION->network());
+    job->addNetAction(download);
+    QByteArray* response = body;  // vive mientras viva la descarga, que la guarda el trabajo
+    connect(job.get(), &NetJob::succeeded, this, [this, response, stub, id, cacheFile] {
+        FdzPack::PackMeta meta;
+        QString error;
+        if (!FdzPack::parsePackMeta(*response, meta, error) || meta.id != id) {
+            qWarning() << "Modpack oculto" << id << ": datos no válidos:" << error;
+            return;
+        }
+        try {
+            FS::write(cacheFile, *response);
+        } catch (const Exception& e) {
+            qWarning() << "No se pudo guardar la copia de los datos del modpack oculto:" << e.cause();
+        }
+        const FdzPackEntry entry = FdzPackIndex::hiddenEntryFromMeta(stub, meta);
+        m_hiddenEntries.insert(id, entry);
+        loadPackIcon(entry);
+        if (m_pendingUnlock == id) {
+            m_pendingUnlock.clear();
+            if (!isInstalled(id))
+                m_selectedId = kRemotePrefix + id;
+            CustomMessageBox::selectable(this, tr("Modpack desbloqueado"), tr("Ya puedes jugar %1.").arg(entry.name), QMessageBox::Information)
+                ->show();
+        }
+        reloadInstances();
+    });
+    connect(job.get(), &NetJob::finished, this, [this, raw = job.get()] {
+        m_iconJobs.removeIf([raw](const NetJob::Ptr& other) { return other.get() == raw; });
+    });
+    m_iconJobs.append(job);
+    job->start();
+}
+
+bool FdzMainWindow::isInstalled(const QString& packId) const
+{
+    auto instances = APPLICATION->instances();
+    for (int row = 0; row < instances->rowCount(); ++row) {
+        auto instance = instances->getInstanceById(instances->data(instances->index(row), InstanceList::InstanceIDRole).toString());
+        if (instance && instance->isFdzPack() && instance->getManagedPackID() == packId)
+            return true;
+    }
+    return false;
+}
+
+void FdzMainWindow::unlockWithCode()
+{
+    bool ok = false;
+    const QString title = tr("Código de acceso");
+    const QString code =
+        QInputDialog::getText(this, title, tr("Escribe el código del modpack que te dieron:"), QLineEdit::Normal, QString(), &ok);
+    if (!ok || code.trimmed().isEmpty())
+        return;
+    if (!m_indexLoaded) {
+        const QString message = tr("No se pudo consultar la lista de modpacks. Revisa tu conexión e inténtalo de nuevo.");
+        CustomMessageBox::selectable(this, title, message, QMessageBox::Warning)->show();
+        return;
+    }
+    const FdzPackEntry* stub = m_index.findHiddenByCode(code);
+    if (!stub) {
+        CustomMessageBox::selectable(this, title, tr("Ese código no abre ningún modpack."), QMessageBox::Warning)->show();
+        return;
+    }
+    m_unlocked.insert(stub->id);
+    QStringList ids = m_unlocked.values();
+    ids.sort();
+    APPLICATION->settings()->set("FdzUnlockedPacks", ids.join(','));
+    m_pendingUnlock = stub->id;
+    fetchHiddenMeta(*stub);
+}
+
+QPixmap FdzMainWindow::packPixmap(const FdzPackEntry* remote, BaseInstance* instance) const
+{
+    if (remote && m_packIcons.contains(remote->id))
+        return m_packIcons.value(remote->id);
+    const QString iconKey = instance ? instance->iconKey() : QStringLiteral("grass");
+    return APPLICATION->icons()->getIcon(iconKey).pixmap(96, 96);
 }
 
 void FdzMainWindow::showAccountsMenu()
@@ -923,6 +1491,10 @@ void FdzMainWindow::editSelected()
     auto instance = selectedInstance();
     if (!instance)
         return;
+    if (instance->isFdzPack()) {
+        FdzMemoryDialog::edit(instance, this);
+        return;
+    }
     if (instance->canEdit()) {
         APPLICATION->showInstanceWindow(instance);
     } else {
@@ -941,7 +1513,7 @@ void FdzMainWindow::openSelectedFolder()
 
 void FdzMainWindow::exportSelected()
 {
-    if (auto instance = selectedInstance()) {
+    if (auto instance = selectedInstance(); instance && !instance->isFdzPack()) {
         ExportInstanceDialog dialog(instance, this);
         dialog.exec();
     }
@@ -950,7 +1522,7 @@ void FdzMainWindow::exportSelected()
 void FdzMainWindow::copySelected()
 {
     auto instance = selectedInstance();
-    if (!instance)
+    if (!instance || instance->isFdzPack())
         return;
     CopyInstanceDialog dialog(instance, this);
     if (!dialog.exec())
@@ -1001,6 +1573,14 @@ void FdzMainWindow::deleteSelected()
 
 void FdzMainWindow::showClassicWindow()
 {
+    // Modo administrador: además de la ventana clásica, la lista muestra los packs ocultos (solo en esta sesión).
+    if (!m_admin) {
+        m_admin = true;
+        if (m_indexLoaded) {
+            loadHiddenEntries();
+            reloadInstances();
+        }
+    }
     if (!m_classic)
         return;
     m_classic->setWindowState(m_classic->windowState() & ~Qt::WindowMinimized);
