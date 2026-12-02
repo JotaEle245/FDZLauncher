@@ -51,6 +51,7 @@
 #include "ui/GuiUtil.h"
 #include "ui/InstanceWindow.h"
 #include "ui/MainWindow.h"
+#include "fdz/FdzAccountButtons.h"
 #include "fdz/translations/FdzTranslations.h"
 #include "fdz/ui/FdzMainWindow.h"
 #include "ui/ToolTipFilter.h"
@@ -1220,7 +1221,8 @@ bool Application::createSetupWizard()
                    !settings()->get("AutomaticJavaSwitch").toBool() && !settings()->get("UserAskedAboutAutomaticJavaDownload").toBool();
     bool pasteInterventionRequired = settings()->get("PastebinURL") != "";
     // FDZ Launcher: el tema y el idioma son fijos (se ponen al iniciar), así que el asistente no los pide
-    bool login = !m_accounts->anyAccountIsValid() && capabilities() & Application::SupportsMSA;
+    // FDZ Launcher: solo se pide una cuenta si no hay ninguna de las tres (Microsoft, Cuenta FDZ o sin conexión).
+    bool login = !FdzAccountButtons::hasPlayableAccount(m_accounts.get()) && capabilities() & Application::SupportsMSA;
     bool wizardRequired = javaRequired || pasteInterventionRequired || askjava || login;
     if (wizardRequired) {
         m_themeManager->applyCurrentlySelectedTheme(true);

@@ -39,6 +39,7 @@
 #include "Application.h"
 #include "launch/steps/PrintServers.h"
 #include "minecraft/auth/AccountData.h"
+#include "fdz/FdzAccountButtons.h"
 #include "minecraft/auth/AccountList.h"
 #include "settings/MissingYggdrasilAgentBehavior.h"
 
@@ -97,7 +98,9 @@ void LaunchController::decideAccount()
         m_accountToUse = accounts->at(instanceAccountIndex);
     }
 
-    if (!accounts->anyAccountIsValid()) {
+    // FDZ Launcher: también cuentan la Cuenta FDZ y las cuentas sin conexión.
+    const bool hasPlayableAccount = FdzAccountButtons::hasPlayableAccount(accounts);
+    if (!hasPlayableAccount) {
         // Tell the user they need to log in at least one account in order to play.
         auto reply = CustomMessageBox::selectable(m_parentWidget, tr("No Accounts"),
                                                   tr("In order to play Minecraft, you must have at least one Microsoft "
@@ -115,7 +118,7 @@ void LaunchController::decideAccount()
         }
     }
 
-    if (!m_accountToUse && accounts->anyAccountIsValid()) {
+    if (!m_accountToUse && hasPlayableAccount) {
         // If no default account is set, ask the user which one to use.
         ProfileSelectDialog selectDialog(tr("Which account would you like to use?"), ProfileSelectDialog::GlobalDefaultCheckbox,
                                          m_parentWidget);
@@ -136,6 +139,13 @@ LaunchDecision LaunchController::decideLaunchMode()
 {
     if (!m_accountToUse || m_wantedLaunchMode == LaunchMode::Demo) {
         m_actualLaunchMode = LaunchMode::Demo;
+        return LaunchDecision::Continue;
+    }
+
+    // FDZ Launcher: las cuentas sin conexión juegan normal sin depender de una cuenta Microsoft
+    // (Fjord las lanza en modo Demo si no hay una con Minecraft).
+    if (m_accountToUse->accountType() == AccountType::Offline) {
+        m_actualLaunchMode = m_wantedLaunchMode;
         return LaunchDecision::Continue;
     }
 

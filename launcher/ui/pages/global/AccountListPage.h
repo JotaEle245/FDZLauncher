@@ -67,6 +67,7 @@ class AccountListPage : public QMainWindow, public BasePage {
     QString id() const override { return "accounts"; }
     QString helpPage() const override { return "getting-started/adding-an-account"; }
     void retranslate() override;
+    void openedImpl() override;
 
    public slots:
     void on_actionAddAuthlibInjector_triggered();
@@ -91,6 +92,9 @@ class AccountListPage : public QMainWindow, public BasePage {
    private:
     void changeEvent(QEvent* event) override;
     QMenu* createPopupMenu() override;
+    // FDZ Launcher: "Cuenta FDZ" (Drasl preconfigurado en la compilación)
+    void addFdzAccount();
+    QAction* m_actionAddFdz = nullptr;
     AccountList* m_accounts;
     Ui::AccountListPage* ui;
 };

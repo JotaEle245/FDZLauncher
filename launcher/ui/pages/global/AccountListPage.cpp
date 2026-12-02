@@ -50,13 +50,16 @@
 #include "ui/dialogs/MSALoginDialog.h"
 
 #include "Application.h"
+#include "fdz/FdzAccountButtons.h"
+#include "fdz/ui/FdzAccountLoginDialog.h"
+#include "fdz/ui/FdzMainWindow.h"
 
 AccountListPage::AccountListPage(QWidget* parent) : QMainWindow(parent), ui(new Ui::AccountListPage)
 {
     ui->setupUi(this);
     ui->listView->setEmptyString(
-        tr("Welcome!\n"
-           "If you're new here, you can select the \"Add Microsoft\" button to link your Microsoft account."));
+        tr("¡Bienvenido!\n"
+           "Si eres nuevo, pulsa el botón \"Cuenta Microsoft\" para vincular tu cuenta de Microsoft."));
     ui->listView->setEmptyMode(VersionListView::String);
     ui->listView->setContextMenuPolicy(Qt::CustomContextMenu);
 
@@ -84,6 +87,17 @@ AccountListPage::AccountListPage(QWidget* parent) : QMainWindow(parent), ui(new 
     connect(m_accounts, &AccountList::listActivityChanged, this, &AccountListPage::listChanged);
     connect(m_accounts, &AccountList::defaultAccountChanged, this, &AccountListPage::listChanged);
 
+    // FDZ Launcher: tres botones, "Cuenta Microsoft", "Cuenta FDZ" y "Sin conexión". La acción genérica de
+    // authlib-injector de Fjord (con campo de dirección) va después y solo se ve en modo administrador (Ctrl+Shift+A).
+    // "Cuenta FDZ" dice "Próximamente" mientras la compilación no tenga la dirección de Drasl.
+    m_actionAddFdz = new QAction(this);
+    connect(m_actionAddFdz, &QAction::triggered, this, &AccountListPage::addFdzAccount);
+    ui->toolBar->removeAction(ui->actionAddAuthlibInjector);
+    ui->toolBar->insertActionAfter(ui->actionAddMicrosoft, m_actionAddFdz);
+    ui->toolBar->insertActionAfter(ui->actionAddOffline, ui->actionAddAuthlibInjector);
+    if (auto* fdzWindow = FdzMainWindow::current())
+        connect(fdzWindow, &FdzMainWindow::adminModeChanged, this, &AccountListPage::updateButtonStates);
+
     updateButtonStates();
 
     // Xbox authentication won't work without a client identifier, so disable the button if it is missing
@@ -101,6 +115,12 @@ AccountListPage::~AccountListPage()
 void AccountListPage::retranslate()
 {
     ui->retranslateUi(this);
+    updateButtonStates();  // vuelve a poner los nombres de FDZ que retranslateUi reemplaza
+}
+
+void AccountListPage::openedImpl()
+{
+    updateButtonStates();  // el modo administrador pudo activarse con la página ya creada
 }
 
 void AccountListPage::ShowContextMenu(const QPoint& pos)
@@ -114,6 +134,7 @@ void AccountListPage::changeEvent(QEvent* event)
 {
     if (event->type() == QEvent::LanguageChange) {
         ui->retranslateUi(this);
+        updateButtonStates();
     }
     QMainWindow::changeEvent(event);
 }
@@ -132,6 +153,10 @@ void AccountListPage::listChanged()
 
 void AccountListPage::on_actionAddAuthlibInjector_triggered()
 {
+    // FDZ Launcher: la acción genérica de authlib-injector es solo para el modo administrador.
+    if (!FdzMainWindow::adminMode())
+        return;
+
     if (!m_accounts->anyAccountIsValid()) {
         QMessageBox::warning(this, tr("Error"),
                              tr("You must add a Microsoft account that owns Minecraft before you can add an account on a custom "
@@ -157,6 +182,21 @@ void AccountListPage::on_actionAddAuthlibInjector_triggered()
     }
 }
 
+void AccountListPage::addFdzAccount()
+{
+    const QString drasl = FdzAccountButtons::draslUrl();
+    if (!FdzAccountButtons::fdzAccount(drasl).enabled)
+        return;  // el botón ya está deshabilitado
+
+    MinecraftAccountPtr account = FdzAccountLoginDialog::newAccount(this, drasl);
+    if (account) {
+        m_accounts->addAccount(account);
+        if (m_accounts->count() == 1) {
+            m_accounts->setDefaultAccount(account);
+        }
+    }
+}
+
 void AccountListPage::on_actionAddMicrosoft_triggered()
 {
     auto account = MSALoginDialog::newAccount(this);
@@ -170,13 +210,7 @@ void AccountListPage::on_actionAddMicrosoft_triggered()
 
 void AccountListPage::on_actionAddOffline_triggered()
 {
-    if (!m_accounts->anyAccountIsValid()) {
-        QMessageBox::warning(this, tr("Error"),
-                             tr("You must add a Microsoft account that owns Minecraft before you can add an offline account."
-                                "<br><br>"
-                                "If you have lost your account you can contact Microsoft for support."));
-        return;
-    }
+    // FDZ Launcher: a diferencia de Fjord, no exige antes una cuenta Microsoft con Minecraft.
 
     ChooseOfflineNameDialog dialog(tr("Please enter your desired username to add your offline account."), this);
     if (dialog.exec() != QDialog::Accepted) {
@@ -269,6 +303,19 @@ void AccountListPage::updateButtonStates()
     ui->actionMoveUp->setEnabled(accountCanMoveUp);
     ui->actionMoveDown->setEnabled(accountCanMoveDown);
     ui->listView->resizeColumnToContents(3);
+
+    // FDZ Launcher: los tres botones para agregar cuentas
+    ui->actionAddMicrosoft->setText(FdzAccountButtons::microsoftName());
+
+    const auto fdz = FdzAccountButtons::fdzAccount(FdzAccountButtons::draslUrl());
+    m_actionAddFdz->setText(fdz.text);
+    m_actionAddFdz->setToolTip(fdz.text);
+    m_actionAddFdz->setEnabled(fdz.enabled);
+
+    ui->actionAddOffline->setText(FdzAccountButtons::offlineName());
+    ui->actionAddOffline->setToolTip(FdzAccountButtons::offlineName());
+
+    ui->actionAddAuthlibInjector->setVisible(FdzMainWindow::adminMode());
 }
 
 void AccountListPage::on_actionManageSkins_triggered()

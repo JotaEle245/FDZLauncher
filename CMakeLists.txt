@@ -196,6 +196,9 @@ set(Launcher_UPDATER_GITHUB_REPO "https://github.com/frankodiazDev/FDZLauncher" 
 # FDZ Launcher: sitio (GitHub Pages) del repo de modpacks; ahí están index.json y packs/<id>/
 set(Launcher_FDZ_PACKS_URL "https://frankodiazdev.github.io/fdz-modpacks/" CACHE STRING "Base URL of the FDZ modpacks site.")
 
+# FDZ Launcher: servidor Drasl de la "Cuenta FDZ" (authlib-injector). Vacío: el botón dice "Próximamente".
+set(Launcher_FDZ_DRASL_URL "" CACHE STRING "URL of the FDZ Drasl server for FDZ accounts; empty disables them.")
+
 # Name to help updater identify valid artifacts
 set(Launcher_BUILD_ARTIFACT "" CACHE STRING "Artifact name to help the updater identify valid artifacts.")
 
