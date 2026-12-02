@@ -206,7 +206,7 @@
         <item row="0" column="1">
          <layout class="QHBoxLayout" name="horizontalLayout_3">
           <item>
-           <widget class="QSpinBox" name="minMemSpinBox">
+           <widget class="FdzMemoryInput" name="minMemSpinBox">
             <property name="sizePolicy">
              <sizepolicy hsizetype="Maximum" vsizetype="Fixed">
               <horstretch>0</horstretch>
@@ -215,21 +215,6 @@
             </property>
             <property name="toolTip">
              <string>The amount of memory Minecraft is started with.</string>
-            </property>
-            <property name="suffix">
-             <string notr="true"> MiB</string>
-            </property>
-            <property name="minimum">
-             <number>8</number>
-            </property>
-            <property name="maximum">
-             <number>1048576</number>
-            </property>
-            <property name="singleStep">
-             <number>128</number>
-            </property>
-            <property name="value">
-             <number>256</number>
             </property>
            </widget>
           </item>
@@ -255,7 +240,7 @@
         <item row="1" column="1">
          <layout class="QHBoxLayout" name="horizontalLayout_5">
           <item>
-           <widget class="QSpinBox" name="maxMemSpinBox">
+           <widget class="FdzMemoryInput" name="maxMemSpinBox">
             <property name="sizePolicy">
              <sizepolicy hsizetype="Maximum" vsizetype="Fixed">
               <horstretch>0</horstretch>
@@ -264,21 +249,6 @@
             </property>
             <property name="toolTip">
              <string>The maximum amount of memory Minecraft is allowed to use.</string>
-            </property>
-            <property name="suffix">
-             <string notr="true"> MiB</string>
-            </property>
-            <property name="minimum">
-             <number>8</number>
-            </property>
-            <property name="maximum">
-             <number>1048576</number>
-            </property>
-            <property name="singleStep">
-             <number>128</number>
-            </property>
-            <property name="value">
-             <number>1024</number>
             </property>
            </widget>
           </item>
@@ -382,6 +352,13 @@
    </item>
   </layout>
  </widget>
+ <customwidgets>
+  <customwidget>
+   <class>FdzMemoryInput</class>
+   <extends>QWidget</extends>
+   <header>fdz/ui/FdzMemoryInput.h</header>
+  </customwidget>
+ </customwidgets>
  <tabstops>
   <tabstop>javaPathTextBox</tabstop>
   <tabstop>javaDetectBtn</tabstop>

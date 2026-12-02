@@ -47,6 +47,7 @@
 #include "SysInfo.h"
 #include "java/JavaInstallList.h"
 #include "java/JavaUtils.h"
+#include "fdz/ui/FdzMemoryInput.h"
 #include "settings/Setting.h"
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui/dialogs/VersionSelectDialog.h"
@@ -102,8 +103,15 @@ JavaSettingsWidget::JavaSettingsWidget(BaseInstance* instance, QWidget* parent)
     connect(m_ui->javaDetectBtn, &QPushButton::clicked, this, &JavaSettingsWidget::onJavaAutodetect);
     connect(m_ui->javaBrowseBtn, &QPushButton::clicked, this, &JavaSettingsWidget::onJavaBrowse);
 
-    connect(m_ui->maxMemSpinBox, &QSpinBox::valueChanged, this, &JavaSettingsWidget::updateThresholds);
-    connect(m_ui->minMemSpinBox, &QSpinBox::valueChanged, this, &JavaSettingsWidget::updateThresholds);
+    for (auto* input : { m_ui->minMemSpinBox, m_ui->maxMemSpinBox }) {
+        input->setRange(8, 1048576);
+        input->setSingleStep(128);
+    }
+    connect(m_ui->minMemSpinBox, &FdzMemoryInput::unitChanged, m_ui->maxMemSpinBox, &FdzMemoryInput::setUnit);
+    connect(m_ui->maxMemSpinBox, &FdzMemoryInput::unitChanged, m_ui->minMemSpinBox, &FdzMemoryInput::setUnit);
+
+    connect(m_ui->maxMemSpinBox, &FdzMemoryInput::valueChanged, this, &JavaSettingsWidget::updateThresholds);
+    connect(m_ui->minMemSpinBox, &FdzMemoryInput::valueChanged, this, &JavaSettingsWidget::updateThresholds);
 
     loadSettings();
     updateThresholds();
