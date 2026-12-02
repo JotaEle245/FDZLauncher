@@ -70,6 +70,8 @@
 #include "Exception.h"
 #include "icons/IconList.h"
 #include "minecraft/PackProfile.h"
+#include "fdz/FdzAccountButtons.h"
+#include "fdz/FdzLauncherConfig.h"
 #include "minecraft/auth/AccountList.h"
 
 #include "meta/Index.h"
@@ -423,7 +425,8 @@ void VersionPage::on_actionChange_version_triggered()
 
 void VersionPage::on_actionDownload_All_triggered()
 {
-    if (!APPLICATION->accounts()->anyAccountIsValid()) {
+    // FDZ Launcher: también cuentan la Cuenta FDZ y, si launcher.json las permite, las cuentas sin conexión.
+    if (!FdzAccountButtons::hasPlayableAccount(APPLICATION->accounts(), FdzLauncherConfigLoader::current())) {
         CustomMessageBox::selectable(this, tr("Error"),
                                      tr("Cannot download Minecraft or update instances unless you have at least "
                                         "one account added.\nPlease add a Microsoft account."),

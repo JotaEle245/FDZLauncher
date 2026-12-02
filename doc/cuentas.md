@@ -5,12 +5,14 @@
 | Botón | Qué es | Cuándo se puede usar |
 |---|---|---|
 | **Cuenta Microsoft** | La cuenta oficial de Minecraft. | Siempre. |
-| **Cuenta FDZ** | Cuenta del servidor Drasl de FDZ (authlib-injector). Solo pide usuario y contraseña; la dirección sale de `launcher.json`. | Cuando `launcher.json` trae `drasl` y ya hay una cuenta Microsoft con Minecraft. Sin `drasl` dice "Próximamente". |
-| **Sin conexión** | Nombre de jugador sin servidor. | Cuando `sin-conexion` es `true`. Igual que en Fjord, exige antes una cuenta Microsoft con Minecraft. |
+| **Cuenta FDZ** | Cuenta del servidor Drasl de FDZ (authlib-injector). Solo pide usuario y contraseña; la dirección sale de `launcher.json`. | Cuando `launcher.json` trae `drasl`. Sin `drasl` dice "Próximamente". |
+| **Sin conexión** | Nombre de jugador sin servidor. | Cuando `sin-conexion` es `true`. Juega normal (no en modo Demo). |
 
 En modo administrador (Ctrl+Shift+A) aparece además el botón genérico de authlib-injector de Fjord, que pide la dirección del servidor.
 
-En el asistente del primer inicio salen los mismos tres botones. Mientras no haya una cuenta Microsoft con Minecraft, "Cuenta FDZ" y "Sin conexión" aparecen deshabilitados.
+En el asistente del primer inicio salen los mismos tres botones.
+
+A diferencia de Fjord, ninguno exige antes una cuenta Microsoft con Minecraft: se puede jugar solo con una Cuenta FDZ o solo con una cuenta sin conexión.
 
 ## `launcher.json`
 
@@ -36,4 +38,4 @@ Pon la nueva en `drasl` y agrega la vieja a `drasl-anteriores`. Las cuentas que 
 
 ### Desactivar las cuentas sin conexión
 
-Pon `"sin-conexion": false`. Desaparece el botón para crearlas. Las cuentas sin conexión que ya existen siguen en la lista, pero al pulsar Jugar con una de ellas aparece "Las cuentas sin conexión están desactivadas. Usa una cuenta Microsoft o una Cuenta FDZ." y el juego no arranca. Con `true` vuelve todo a como en Fjord.
+Pon `"sin-conexion": false`. Desaparece el botón para crearlas. Las cuentas sin conexión que ya existen siguen en la lista, pero al pulsar Jugar con una de ellas aparece "Las cuentas sin conexión están desactivadas. Usa una cuenta Microsoft o una Cuenta FDZ." y el juego no arranca.

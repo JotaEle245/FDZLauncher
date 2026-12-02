@@ -55,16 +55,14 @@ void LoginWizardPage::retranslate()
 void LoginWizardPage::updateButtonStates()
 {
     const FdzLauncherConfig config = FdzLauncherConfigLoader::current();
-    const bool hasMinecraftAccount = APPLICATION->accounts()->anyAccountIsValid();
 
     ui->pushButton->setText(FdzAccountButtons::microsoftName());
 
-    const auto fdz = FdzAccountButtons::fdzAccount(config, hasMinecraftAccount);
+    const auto fdz = FdzAccountButtons::fdzAccount(config);
     m_fdzButton->setText(fdz.text);
     m_fdzButton->setEnabled(fdz.enabled);
 
-    // Aquí, a diferencia de "Administrar cuentas", el botón se deshabilita mientras no haya una cuenta Microsoft con Minecraft.
-    const auto offline = FdzAccountButtons::offline(config, hasMinecraftAccount, true);
+    const auto offline = FdzAccountButtons::offline(config);
     m_offlineButton->setText(offline.text);
     m_offlineButton->setEnabled(offline.enabled);
     m_offlineButton->setVisible(offline.visible);
@@ -95,7 +93,7 @@ void LoginWizardPage::addFdzAccount()
 {
     // El botón ya está deshabilitado en estos casos; se vuelve a comprobar por si cambió algo mientras tanto.
     const FdzLauncherConfig config = FdzLauncherConfigLoader::current();
-    if (!FdzAccountButtons::fdzAccount(config, APPLICATION->accounts()->anyAccountIsValid()).enabled) {
+    if (!FdzAccountButtons::fdzAccount(config).enabled) {
         updateButtonStates();
         return;
     }
@@ -110,7 +108,7 @@ void LoginWizardPage::addFdzAccount()
 
 void LoginWizardPage::addOfflineAccount()
 {
-    if (!FdzAccountButtons::offline(FdzLauncherConfigLoader::current(), APPLICATION->accounts()->anyAccountIsValid(), true).enabled) {
+    if (!FdzAccountButtons::offline(FdzLauncherConfigLoader::current()).enabled) {
         updateButtonStates();
         return;
     }

@@ -189,7 +189,7 @@ void AccountListPage::addFdzAccount()
 {
     // El botón ya está deshabilitado en estos casos; se vuelve a comprobar por si cambió algo mientras tanto.
     const FdzLauncherConfig config = FdzLauncherConfigLoader::current();
-    if (!FdzAccountButtons::fdzAccount(config, m_accounts->anyAccountIsValid()).enabled) {
+    if (!FdzAccountButtons::fdzAccount(config).enabled) {
         updateButtonStates();
         return;
     }
@@ -221,13 +221,7 @@ void AccountListPage::on_actionAddOffline_triggered()
         updateButtonStates();
         return;
     }
-    if (!m_accounts->anyAccountIsValid()) {
-        QMessageBox::warning(this, tr("Error"),
-                             tr("You must add a Microsoft account that owns Minecraft before you can add an offline account."
-                                "<br><br>"
-                                "If you have lost your account you can contact Microsoft for support."));
-        return;
-    }
+    // FDZ Launcher: a diferencia de Fjord, no exige antes una cuenta Microsoft con Minecraft.
 
     ChooseOfflineNameDialog dialog(tr("Please enter your desired username to add your offline account."), this);
     if (dialog.exec() != QDialog::Accepted) {
@@ -323,17 +317,16 @@ void AccountListPage::updateButtonStates()
 
     // FDZ Launcher: los tres botones para agregar cuentas
     const FdzLauncherConfig config = FdzLauncherConfigLoader::current();
-    const bool hasMinecraftAccount = m_accounts->anyAccountIsValid();
 
     ui->actionAddMicrosoft->setText(FdzAccountButtons::microsoftName());
 
-    const auto fdz = FdzAccountButtons::fdzAccount(config, hasMinecraftAccount);
+    const auto fdz = FdzAccountButtons::fdzAccount(config);
     m_actionAddFdz->setText(fdz.text);
     m_actionAddFdz->setToolTip(fdz.text);
     m_actionAddFdz->setEnabled(fdz.enabled);
 
-    // Con "sin-conexion": false se oculta; con true queda como en Fjord (avisa al pulsarlo si falta la cuenta Microsoft).
-    const auto offline = FdzAccountButtons::offline(config, hasMinecraftAccount, false);
+    // Con "sin-conexion": false se oculta.
+    const auto offline = FdzAccountButtons::offline(config);
     ui->actionAddOffline->setText(offline.text);
     ui->actionAddOffline->setToolTip(offline.text);
     ui->actionAddOffline->setVisible(offline.visible);

@@ -7,16 +7,9 @@
 
 #include <QCoreApplication>
 
+#include "minecraft/auth/AccountList.h"
+
 namespace FdzAccountButtons {
-
-namespace {
-
-QString needsMinecraftAccount(const QString& name)
-{
-    return QCoreApplication::translate("FdzAccountButtons", "%1: Primero agrega una cuenta Microsoft con Minecraft").arg(name);
-}
-
-}  // namespace
 
 QString microsoftName()
 {
@@ -33,24 +26,32 @@ QString offlineName()
     return QCoreApplication::translate("FdzAccountButtons", "Sin conexión");
 }
 
-State fdzAccount(const FdzLauncherConfig& config, bool hasMinecraftAccount)
+State fdzAccount(const FdzLauncherConfig& config)
 {
     const QString name = fdzName();
     if (config.drasl.isEmpty())
         return { false, QCoreApplication::translate("FdzAccountButtons", "%1: Próximamente").arg(name) };
-    if (!hasMinecraftAccount)
-        return { false, needsMinecraftAccount(name) };
     return { true, name };
 }
 
-State offline(const FdzLauncherConfig& config, bool hasMinecraftAccount, bool disableWithoutMinecraftAccount)
+State offline(const FdzLauncherConfig& config)
 {
     const QString name = offlineName();
     if (!config.offlineAllowed)
         return { false, name, false };
-    if (disableWithoutMinecraftAccount && !hasMinecraftAccount)
-        return { false, needsMinecraftAccount(name) };
     return { true, name };
+}
+
+bool hasPlayableAccount(const AccountList* accounts, const FdzLauncherConfig& config)
+{
+    for (int i = 0; i < accounts->count(); i++) {
+        const auto account = accounts->at(i);
+        if (account->ownsMinecraft())
+            return true;
+        if (config.offlineAllowed && account->accountType() == AccountType::Offline)
+            return true;
+    }
+    return false;
 }
 
 }  // namespace FdzAccountButtons
