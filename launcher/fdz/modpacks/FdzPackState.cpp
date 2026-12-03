@@ -30,6 +30,11 @@ QString hashFormatName(QCryptographicHash::Algorithm algorithm)
     }
 }
 
+bool FileRecord::isForced() const
+{
+    return force || !source.isEmpty() || path.section('/', 0, 0).compare("mods", Qt::CaseInsensitive) == 0;
+}
+
 int InstalledState::ramMinimumMb() const
 {
     PackMeta meta;
@@ -37,6 +42,15 @@ int InstalledState::ramMinimumMb() const
     if (metaText.isEmpty() || !parsePackMeta(metaText.toUtf8(), meta, ignored))
         return 0;
     return meta.ramMinMb;
+}
+
+int InstalledState::ramRecommendedMb() const
+{
+    PackMeta meta;
+    QString ignored;
+    if (metaText.isEmpty() || !parsePackMeta(metaText.toUtf8(), meta, ignored))
+        return 0;
+    return meta.ramRecommendedMb;
 }
 
 const FileRecord* InstalledState::find(const QString& path) const
@@ -78,6 +92,10 @@ QByteArray InstalledState::toJson() const
         item["tamano"] = file.size;
         item["modificado"] = file.modified;
         item["primera-vez"] = file.preserve;
+        if (file.force)
+            item["forzar"] = true;
+        if (file.playerModified)
+            item["del-jugador"] = true;
         if (!file.source.isEmpty()) {
             item["fuente"] = file.source;
             item["fuente-hash"] = file.sourceHash;
@@ -130,6 +148,8 @@ bool InstalledState::fromJson(const QByteArray& data, InstalledState& out)
         file.path = item.value("ruta").toString();
         file.url = QUrl(item.value("url").toString(), QUrl::StrictMode);
         file.preserve = item.value("primera-vez").toBool(false);
+        file.force = item.value("forzar").toBool(false);
+        file.playerModified = item.value("del-jugador").toBool(false);
         file.source = item.value("fuente").toString();
         file.sourceHash = item.value("fuente-hash").toString();
         file.size = static_cast<qint64>(item.value("tamano").toDouble(-1));

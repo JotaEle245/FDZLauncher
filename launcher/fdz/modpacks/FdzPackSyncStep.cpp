@@ -9,6 +9,7 @@
 
 #include "BuildConfig.h"
 #include "FileSystem.h"
+#include "HardwareInfo.h"
 #include "SysInfo.h"
 #include "fdz/modpacks/FdzInstanceCreationTask.h"
 #include "fdz/modpacks/FdzPackIndex.h"
@@ -71,6 +72,12 @@ void FdzPackSyncStep::onFinished()
             break;
     }
 
+    if (!m_task->keptByPlayer().isEmpty())
+        emit logLine(tr("No se actualizaron estos archivos porque los cambiaste (se dejó tu versión; bórralos para recibir la "
+                        "del modpack):\n  %1")
+                         .arg(m_task->keptByPlayer().join("\n  ")),
+                     MessageLevel::Launcher);
+
     for (const QString& error : m_task->worldErrors())
         emit logLine(tr("No se pudo instalar un mundo del modpack: %1\nSe vuelve a intentar la próxima vez que juegues.").arg(error),
                      MessageLevel::Warning);
@@ -126,10 +133,17 @@ void FdzPackSyncStep::applyToInstance(const FdzPack::PackMeta& meta)
     if (m_instance->getManagedPackVersionName() != meta.version)
         m_instance->setManagedPack("fdz", meta.id, meta.name, meta.version, meta.version);
 
-    // La RAM la puede haber cambiado el jugador: solo se sube si el pack subió su mínimo.
+    // RAM: mientras el jugador no elija la suya, se le pone la recomendada del pack (si la cambiaste, le llega).
+    // Si eligió la suya, se respeta; solo se sube si el pack subió su mínimo.
     auto* settings = m_instance->settings();
-    if (!settings->get("OverrideMemory").toBool()) {
-        const FdzPack::Memory memory = FdzPack::memoryForPack(meta.ramMinMb, SysInfo::defaultMaxJvmMem());
+    const bool playerChose = settings->get("FdzRamElegida").toBool();
+    if (!settings->get("OverrideMemory").toBool() || (!playerChose && meta.ramRecommendedMb > 0)) {
+        const FdzPack::Memory memory = FdzPack::memoryForPack(meta.ramMinMb, SysInfo::defaultMaxJvmMem(), meta.ramRecommendedMb,
+                                                              static_cast<int>(HardwareInfo::totalRamMiB()));
+        const int current = settings->get("MaxMemAlloc").toInt();
+        if (settings->get("OverrideMemory").toBool() && current != memory.maxMb)
+            emit logLine(tr("Se ajustó la RAM a %1 MB (antes %2 MB), la recomendada del modpack.").arg(memory.maxMb).arg(current),
+                         MessageLevel::Launcher);
         settings->set("OverrideMemory", true);
         settings->set("MinMemAlloc", memory.minMb);
         settings->set("MaxMemAlloc", memory.maxMb);

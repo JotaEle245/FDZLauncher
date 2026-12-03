@@ -125,18 +125,25 @@ preserve = true
 file = "config/jade.json"
 hash-format = "sha512"
 hash = "%2"
+
+[[files]]
+file = "kubejs/startup.js"
+hash = "%1"
+force = true
 )")
                                     .arg(sha256Hex(), sha512Hex())
                                     .toUtf8();
         FdzPack::IndexToml index;
         QString error;
         QVERIFY2(FdzPack::parseIndexToml(toml, index, error), qPrintable(error));
-        QCOMPARE(index.files.size(), 3);
+        QCOMPARE(index.files.size(), 4);
         QVERIFY(index.files[0].metafile);
         QVERIFY(!index.files[0].preserve);
         QVERIFY(index.files[1].preserve);
         QVERIFY(!index.files[1].metafile);
         QCOMPARE(index.files[2].hash.algorithm, QCryptographicHash::Sha512);  // el formato de la entrada gana
+        QVERIFY(!index.files[2].force);
+        QVERIFY(index.files[3].force);
     }
 
     void indexWithoutFilesIsValid()
@@ -232,7 +239,7 @@ version = "5Tdb8ziQ"
     {
         const QByteArray json = R"({
             "formato": 1, "id": "keo-1211", "nombre": "KEO", "descripcion": "Pack", "icono": "icon.png",
-            "version": "1.4.0", "minecraft": "1.21.1", "ram-minima-mb": 6144,
+            "version": "1.4.0", "minecraft": "1.21.1", "ram-minima-mb": 6144, "ram-recomendada-mb": 8192,
             "loader": { "tipo": "NeoForge", "version": "21.1.266" },
             "notas": "Se agregó X", "actualizado": "2026-11-29"
         })";
@@ -242,6 +249,7 @@ version = "5Tdb8ziQ"
         QCOMPARE(meta.id, QString("keo-1211"));
         QCOMPARE(meta.loaderType, QString("neoforge"));
         QCOMPARE(meta.ramMinMb, 6144);
+        QCOMPARE(meta.ramRecommendedMb, 8192);
         QCOMPARE(meta.notes, QString("Se agregó X"));
     }
 

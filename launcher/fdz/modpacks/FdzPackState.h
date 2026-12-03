@@ -15,6 +15,7 @@
  *      "completo": true, "meta": "<texto de fdz.json>",
  *      "archivos": [ { "ruta": "mods/x.jar", "url": "https://...", "algoritmo": "sha512", "hash": "...",
  *                      "tamano": 123, "modificado": 1700000000000, "primera-vez": false,
+ *                      "forzar": false, "del-jugador": false,
  *                      "fuente": "mods/x.pw.toml", "fuente-hash": "..." } ],
  *      "omitidos": [ { "fuente": "mods/solo-servidor.pw.toml", "hash": "..." } ] }
  */
@@ -35,12 +36,23 @@ struct FileRecord {
     QUrl url;
     Hash hash;
     bool preserve = false;  // se instala solo si no existe; después no se verifica ni se borra
+    bool force = false;     // siempre queda como en el pack, aunque el jugador lo cambie (ver isForced)
+    // El jugador cambió este archivo: se respeta su versión y no se le instalan las del pack. `hash` sigue
+    // siendo el del pack; las medidas (size, modified) son las del archivo del jugador.
+    bool playerModified = false;
     // Archivo del índice del que sale (un .pw.toml) y su hash, para no volver a bajarlo si no cambió.
     QString source;
     QString sourceHash;
     // Medidas del archivo cuando se instaló: si no cambian, no hace falta volver a calcular su hash.
     qint64 size = -1;
     qint64 modified = -1;  // milisegundos desde 1970
+
+    /**
+     * true si el archivo tiene que quedar siempre como en el pack: los mods (todo lo de `mods/`, que si no
+     * coincide con el servidor no deja entrar) y lo que el pack marcó con `force`. El resto (configs, kubejs,
+     * options.txt...) respeta los cambios del jugador.
+     */
+    bool isForced() const;
 };
 
 struct SkippedMeta {
@@ -64,6 +76,8 @@ struct InstalledState {
 
     /** Mínimo de RAM que fija el pack instalado (de su fdz.json guardado); 0 si no hay o no se entiende. */
     int ramMinimumMb() const;
+    /** RAM recomendada del pack instalado; 0 si no fija ninguna. */
+    int ramRecommendedMb() const;
 
     const FileRecord* find(const QString& path) const;
     const SkippedMeta* findSkipped(const QString& source) const;

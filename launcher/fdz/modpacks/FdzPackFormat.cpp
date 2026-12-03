@@ -193,6 +193,7 @@ bool parseIndexToml(const QByteArray& data, IndexToml& out, QString& error)
 
         item.metafile = (*entry)["metafile"].value_or(false);
         item.preserve = (*entry)["preserve"].value_or(false);
+        item.force = (*entry)["force"].value_or(false);
         out.files.append(item);
     }
     return true;
@@ -256,6 +257,7 @@ bool parsePackMeta(const QByteArray& data, PackMeta& out, QString& error)
     out.notes = root.value("notas").toString();
     out.updated = root.value("actualizado").toString();
     out.ramMinMb = root.value("ram-minima-mb").toInt(0);
+    out.ramRecommendedMb = root.value("ram-recomendada-mb").toInt(0);
 
     // "mundos" es opcional; si está, la política es obligatoria y cada mundo tiene que estar completo.
     if (root.contains("mundos")) {
@@ -336,6 +338,10 @@ bool parsePackMeta(const QByteArray& data, PackMeta& out, QString& error)
     }
     if (out.ramMinMb < 0 || out.ramMinMb > 1024 * 1024) {
         error = QObject::tr("fdz.json tiene un mínimo de RAM fuera de rango.");
+        return false;
+    }
+    if (out.ramRecommendedMb < 0 || out.ramRecommendedMb > 1024 * 1024) {
+        error = QObject::tr("fdz.json tiene una RAM recomendada fuera de rango.");
         return false;
     }
     return true;

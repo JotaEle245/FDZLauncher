@@ -7,6 +7,7 @@
 
 #include <QDialogButtonBox>
 #include <QLabel>
+#include <QPushButton>
 #include <QSpinBox>
 #include <QVBoxLayout>
 #include <algorithm>
@@ -14,6 +15,7 @@
 #include "BaseInstance.h"
 #include "FileSystem.h"
 #include "HardwareInfo.h"
+#include "SysInfo.h"
 #include "fdz/modpacks/FdzInstanceCreationTask.h"
 #include "fdz/modpacks/FdzPackState.h"
 #include "settings/SettingsObject.h"
@@ -21,12 +23,11 @@
 namespace {
 constexpr int kStepMb = 256;
 
-int packMinimumMb(BaseInstance* instance)
+FdzPack::InstalledState installedState(BaseInstance* instance)
 {
     FdzPack::InstalledState state;
-    if (!FdzPack::InstalledState::load(FS::PathCombine(instance->instanceRoot(), "fdz-estado.json"), state))
-        return 0;
-    return state.ramMinimumMb();
+    FdzPack::InstalledState::load(FS::PathCombine(instance->instanceRoot(), "fdz-estado.json"), state);
+    return state;
 }
 }  // namespace
 
@@ -34,7 +35,10 @@ FdzMemoryDialog::FdzMemoryDialog(BaseInstance* instance, QWidget* parent) : QDia
 {
     setWindowTitle(tr("Memoria de %1").arg(instance->name()));
 
-    const int packMin = packMinimumMb(instance);
+    const FdzPack::InstalledState state = installedState(instance);
+    m_packMinMb = state.ramMinimumMb();
+    m_recommendedMb = state.ramRecommendedMb();
+    const int packMin = m_packMinMb;
     const int totalRam = static_cast<int>(HardwareInfo::totalRamMiB());
     const int current = instance->settings()->get("MaxMemAlloc").toInt();
     const int highest = totalRam > 0 ? std::max(totalRam, packMin) : std::max(current, std::max(packMin, 16384));
@@ -45,6 +49,8 @@ FdzMemoryDialog::FdzMemoryDialog(BaseInstance* instance, QWidget* parent) : QDia
                       "el resto del sistema se queda corto.");
     if (packMin > 0)
         text += "\n\n" + tr("Este modpack necesita al menos %1 MB.").arg(packMin);
+    if (m_recommendedMb > 0)
+        text += "\n" + tr("El modpack recomienda %1 MB.").arg(m_recommendedMb);
     if (totalRam > 0)
         text += "\n" + tr("Tu PC tiene %1 MB.").arg(totalRam);
     auto* label = new QLabel(text, this);
@@ -56,9 +62,16 @@ FdzMemoryDialog::FdzMemoryDialog(BaseInstance* instance, QWidget* parent) : QDia
     m_maxMemory->setSingleStep(kStepMb);
     m_maxMemory->setSuffix(" MB");
     m_maxMemory->setValue(FdzPack::clampMemory(current, packMin, totalRam));
+    m_initialMb = m_maxMemory->value();
     layout->addWidget(m_maxMemory);
 
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
+    auto* recommended = buttons->addButton(tr("Usar la recomendada"), QDialogButtonBox::ResetRole);
+    recommended->setToolTip(tr("Vuelve a la RAM del modpack: si el modpack la cambia, se te actualiza sola."));
+    connect(recommended, &QPushButton::clicked, this, [this] {
+        useRecommended();
+        accept();
+    });
     connect(buttons, &QDialogButtonBox::accepted, this, [this] {
         save();
         accept();
@@ -69,11 +82,27 @@ FdzMemoryDialog::FdzMemoryDialog(BaseInstance* instance, QWidget* parent) : QDia
 
 void FdzMemoryDialog::save()
 {
-    auto* settings = m_instance->settings();
     const int max = m_maxMemory->value();
+    if (max == m_initialMb)
+        return;  // aceptar sin cambiar nada no cuenta como elegir la RAM
+
+    // Desde ahora la RAM es del jugador: la recomendada del pack ya no se le aplica.
+    auto* settings = m_instance->settings();
+    settings->set("FdzRamElegida", true);
     settings->set("OverrideMemory", true);
     settings->set("MaxMemAlloc", max);
     settings->set("MinMemAlloc", std::min(settings->get("MinMemAlloc").toInt(), max));
+}
+
+void FdzMemoryDialog::useRecommended()
+{
+    const FdzPack::Memory memory = FdzPack::memoryForPack(m_packMinMb, SysInfo::defaultMaxJvmMem(), m_recommendedMb,
+                                                          static_cast<int>(HardwareInfo::totalRamMiB()));
+    auto* settings = m_instance->settings();
+    settings->set("FdzRamElegida", false);
+    settings->set("OverrideMemory", true);
+    settings->set("MinMemAlloc", memory.minMb);
+    settings->set("MaxMemAlloc", memory.maxMb);
 }
 
 void FdzMemoryDialog::edit(BaseInstance* instance, QWidget* parent)

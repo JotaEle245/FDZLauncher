@@ -130,6 +130,171 @@ class FdzPackSyncTest : public QObject {
         QCOMPARE(state.ramMinimumMb(), 0);
     }
 
+    void ramRecommendedComesFromSavedMeta()
+    {
+        InstalledState state;
+        QCOMPARE(state.ramRecommendedMb(), 0);
+        state.metaText = QString("{ \"formato\": 1, \"id\": \"keo\", \"nombre\": \"K\", \"version\": \"1\", \"minecraft\": \"1.21.1\", "
+                                 "\"loader\": { \"tipo\": \"fabric\", \"version\": \"0.16\" }, \"ram-minima-mb\": 4096, "
+                                 "\"ram-recomendada-mb\": 8192 }");
+        QCOMPARE(state.ramRecommendedMb(), 8192);
+        QCOMPARE(state.ramMinimumMb(), 4096);
+    }
+
+    void stateKeepsForceAndPlayerFlags()
+    {
+        InstalledState state;
+        state.packId = "k";
+        FileRecord forced = want("kubejs/x.js", "x");
+        forced.force = true;
+        FileRecord mine = want("config/a.toml", "a");
+        mine.playerModified = true;
+        state.files.append(forced);
+        state.files.append(mine);
+
+        InstalledState back;
+        QVERIFY(InstalledState::fromJson(state.toJson(), back));
+        QVERIFY(back.files[0].force);
+        QVERIFY(!back.files[0].playerModified);
+        QVERIFY(!back.files[1].force);
+        QVERIFY(back.files[1].playerModified);
+    }
+
+    void forcedFiles()
+    {
+        QVERIFY(want("mods/propio.jar", "x").isForced());  // todo lo de mods/
+        QVERIFY(want("Mods/propio.jar", "x").isForced());
+        FileRecord fromMeta = want("resourcepacks/x.zip", "x");
+        fromMeta.source = "resourcepacks/x.pw.toml";  // viene de un .pw.toml
+        QVERIFY(fromMeta.isForced());
+        FileRecord marked = want("kubejs/x.js", "x");
+        marked.force = true;
+        QVERIFY(marked.isForced());
+        QVERIFY(!want("config/a.toml", "x").isForced());
+        QVERIFY(!want("modsconfig/a.toml", "x").isForced());
+    }
+
+    void untouchedConfigGetsThePackUpdate()
+    {
+        QTemporaryDir game;
+        writeFile(game.filePath("config/a.toml"), "v1");
+        InstalledState previous;
+        previous.packId = "k";
+        previous.files.append(installed(game.path(), want("config/a.toml", "v1")));
+
+        const SyncPlan plan = planSync({ want("config/a.toml", "v2") }, previous, game.path());
+        QCOMPARE(plan.download.size(), 1);
+        QVERIFY(plan.keptByPlayer.isEmpty());
+    }
+
+    void editedConfigIsKeptOnUpdate()
+    {
+        QTemporaryDir game;
+        writeFile(game.filePath("config/a.toml"), "v1");
+        InstalledState previous;
+        previous.packId = "k";
+        previous.files.append(installed(game.path(), want("config/a.toml", "v1")));
+
+        writeFile(game.filePath("config/a.toml"), "cambio del jugador, mas largo");
+        const SyncPlan plan = planSync({ want("config/a.toml", "v2") }, previous, game.path());
+        QVERIFY(plan.download.isEmpty());
+        QCOMPARE(plan.keep.size(), 1);
+        QVERIFY(plan.keep[0].playerModified);
+        QCOMPARE(plan.keep[0].hash.bytes, sha256Of("v2").bytes);  // se guarda la versión del pack
+        QCOMPARE(plan.keptByPlayer, QStringList{ "config/a.toml" });
+
+        // Sin actualización del pack (misma versión), tampoco se le pisa.
+        const SyncPlan repair = planSync({ want("config/a.toml", "v1") }, previous, game.path());
+        QVERIFY(repair.download.isEmpty());
+        QVERIFY(repair.keep[0].playerModified);
+        QVERIFY(repair.keptByPlayer.isEmpty());  // el pack no traía nada nuevo
+    }
+
+    void editedConfigStaysAcrossLaunchesAndUpdates()
+    {
+        QTemporaryDir game;
+        writeFile(game.filePath("config/a.toml"), "cambio del jugador");
+
+        // El estado ya lo marca como del jugador (con sus medidas): se confía sin calcular el hash.
+        InstalledState previous;
+        previous.packId = "k";
+        FileRecord mine = installed(game.path(), want("config/a.toml", "v1"));
+        mine.playerModified = true;
+        previous.files.append(mine);
+
+        const SyncPlan plan = planSync({ want("config/a.toml", "v3") }, previous, game.path());
+        QVERIFY(plan.download.isEmpty());
+        QVERIFY(plan.keep[0].playerModified);
+        QCOMPARE(plan.keptByPlayer, QStringList{ "config/a.toml" });
+    }
+
+    void deletedConfigComesBack()
+    {
+        QTemporaryDir game;
+        InstalledState previous;
+        previous.packId = "k";
+        FileRecord mine = want("config/a.toml", "v1");
+        mine.playerModified = true;
+        previous.files.append(mine);
+
+        const SyncPlan plan = planSync({ want("config/a.toml", "v2") }, previous, game.path());
+        QCOMPARE(plan.download.size(), 1);  // lo borró: vuelve la del pack
+    }
+
+    void forcedConfigIsAlwaysRestored()
+    {
+        QTemporaryDir game;
+        writeFile(game.filePath("kubejs/x.js"), "v1");
+        InstalledState previous;
+        previous.packId = "k";
+        FileRecord old = installed(game.path(), want("kubejs/x.js", "v1"));
+        old.force = true;
+        previous.files.append(old);
+
+        writeFile(game.filePath("kubejs/x.js"), "cambio del jugador, mas largo");
+        FileRecord desired = want("kubejs/x.js", "v1");
+        desired.force = true;
+        const SyncPlan plan = planSync({ desired }, previous, game.path());
+        QCOMPARE(plan.download.size(), 1);
+    }
+
+    void editedModIsAlwaysRestored()
+    {
+        QTemporaryDir game;
+        writeFile(game.filePath("mods/propio.jar"), "v1");
+        InstalledState previous;
+        previous.packId = "k";
+        previous.files.append(installed(game.path(), want("mods/propio.jar", "v1")));
+
+        writeFile(game.filePath("mods/propio.jar"), "otro jar distinto");
+        const SyncPlan plan = planSync({ want("mods/propio.jar", "v1") }, previous, game.path());
+        QCOMPARE(plan.download.size(), 1);
+    }
+
+    void configNotInstalledBeforeFollowsThePack()
+    {
+        // Un archivo que el launcher no instaló (lo generó un mod): el pack manda.
+        QTemporaryDir game;
+        writeFile(game.filePath("config/a.toml"), "generado por el mod");
+        const SyncPlan plan = planSync({ want("config/a.toml", "v1") }, InstalledState(), game.path());
+        QCOMPARE(plan.download.size(), 1);
+    }
+
+    void editedConfigIsNotRemovedWhenThePackDropsIt()
+    {
+        QTemporaryDir game;
+        writeFile(game.filePath("config/a.toml"), "v1");
+        writeFile(game.filePath("config/b.toml"), "v1");
+        InstalledState previous;
+        previous.packId = "k";
+        previous.files.append(installed(game.path(), want("config/a.toml", "v1")));
+        previous.files.append(installed(game.path(), want("config/b.toml", "v1")));
+
+        writeFile(game.filePath("config/a.toml"), "cambio del jugador, mas largo");
+        const SyncPlan plan = planSync({}, previous, game.path());
+        QCOMPARE(plan.remove, QStringList{ "config/b.toml" });  // a.toml lo cambió el jugador: se queda
+    }
+
     void stateRejectsDamagedFiles()
     {
         InstalledState out;
