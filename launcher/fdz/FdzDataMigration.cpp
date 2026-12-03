@@ -100,7 +100,7 @@ Result migrate(const QString& legacyPath, const QString& dataPath, const QString
             qWarning() << "No se pudieron corregir las rutas de" << cfg;
     }
 
-    qInfo() << "Datos de FDZ Launcher movidos de" << legacyClean << "a" << dataClean;
+    qInfo() << "Epoch Launcher: datos migrados de" << legacyClean << "a" << dataClean;
     return Result::Migrated;
 }
 

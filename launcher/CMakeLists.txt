@@ -1425,7 +1425,7 @@ if(Launcher_BUILD_UPDATER)
     add_library(prism_updater_logic STATIC ${PRISMUPDATER_SOURCES} ${TASKS_SOURCES} ${PRISMUPDATER_UI})
     target_include_directories(prism_updater_logic PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 
-    # FDZ Launcher: fdzlauncher_updater.exe es un programa aparte y también muestra ventanas; lleva el mismo español incluido
+    # FDZ Launcher: epochlauncher_updater.exe es un programa aparte y también muestra ventanas; lleva el mismo español incluido
     target_link_libraries(prism_updater_logic fdz_translations)
 
     if(${Launcher_USE_PCH})

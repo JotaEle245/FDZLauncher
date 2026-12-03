@@ -413,7 +413,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         }
 #endif
 
-        // Epoch Launcher se llamaba FDZ Launcher: se mueve su carpeta de datos antes de abrir nada
+        // Instalación anterior (FDZLauncher): se mueve su carpeta de datos antes de abrir nada
         if (!m_portable && !DesktopServices::isSnap()) {
             QString migrationError;
             const QString legacyPath = FdzDataMigration::legacyDataPath(dataPath);

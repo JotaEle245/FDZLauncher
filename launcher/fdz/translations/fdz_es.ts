@@ -179,6 +179,20 @@ para ver los detalles.</translation>
     </message>
   </context>
   <context>
+    <name>FdzAccountButtons</name>
+    <message>
+      <source>Cuenta Epoch</source>
+      <translation>Cuenta Epoch</translation>
+    </message>
+  </context>
+  <context>
+    <name>FdzAccountLoginDialog</name>
+    <message>
+      <source>Cuenta Epoch</source>
+      <translation>Cuenta Epoch</translation>
+    </message>
+  </context>
+  <context>
     <name>GetAuthlibInjectorApiLocation</name>
     <message>
       <source>Getting authlib-injector server details</source>
@@ -460,6 +474,14 @@ Si no estás seguro de cuál elegir, se recomienda authlib-injector.</translatio
   </context>
   <context>
     <name>QObject</name>
+    <message>
+      <source>Epoch (morado y negro)</source>
+      <translation>Epoch (morado y negro)</translation>
+    </message>
+    <message>
+      <source>An auto-updater for Epoch Launcher</source>
+      <translation>Un actualizador automático para Epoch Launcher</translation>
+    </message>
     <message numerus="yes">
       <source>The following instance(s) might reference files in this instance:
 
