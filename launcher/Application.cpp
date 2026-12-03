@@ -299,6 +299,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     setApplicationDisplayName(QString("%1 %2").arg(BuildConfig.LAUNCHER_DISPLAYNAME, BuildConfig.printableVersionString()));
     setApplicationVersion(BuildConfig.printableVersionString() + "\n" + BuildConfig.GIT_COMMIT);
     setDesktopFileName(BuildConfig.LAUNCHER_APPID);
+    setWindowIcon(logo());
     m_startTime = QDateTime::currentDateTime();
 
     // Don't quit on hiding the last window
@@ -1511,7 +1512,10 @@ JavaInstallList* Application::javalist()
 
 QIcon Application::logo()
 {
-    return QIcon(":/" + BuildConfig.LAUNCHER_SVGFILENAME);
+    QIcon icon;
+    for (int size : { 16, 24, 32, 48, 64, 128, 256 })
+        icon.addFile(QString(":/logo/epoch-icon-%1.png").arg(size), QSize(size, size));
+    return icon;
 }
 
 bool Application::openJsonEditor(const QString& filename)
