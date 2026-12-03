@@ -73,7 +73,6 @@ JavaSettingsWidget::JavaSettingsWidget(BaseInstance* instance, QWidget* parent)
         }
     } else {
         m_ui->javaDownloadBtn->setVisible(BuildConfig.JAVA_DOWNLOADER_ENABLED);
-        m_ui->skipWizardCheckBox->hide();
         m_ui->autodetectJavaCheckBox->hide();
         m_ui->autodownloadJavaCheckBox->hide();
 
@@ -141,7 +140,6 @@ void JavaSettingsWidget::loadSettings()
     m_ui->jvmArgsTextBox->setPlainText(settings->get("JvmArgs").toString());
 
     if (m_instance == nullptr) {
-        m_ui->skipWizardCheckBox->setChecked(settings->get("IgnoreJavaWizard").toBool());
         m_ui->autodetectJavaCheckBox->setChecked(settings->get("AutomaticJavaSwitch").toBool());
         m_ui->autodetectJavaCheckBox->stateChanged(m_ui->autodetectJavaCheckBox->isChecked());
         m_ui->autodownloadJavaCheckBox->setChecked(settings->get("AutomaticJavaDownload").toBool());
@@ -190,7 +188,6 @@ void JavaSettingsWidget::saveSettings()
     }
 
     if (m_instance == nullptr) {
-        settings->set("IgnoreJavaWizard", m_ui->skipWizardCheckBox->isChecked());
         settings->set("AutomaticJavaSwitch", m_ui->autodetectJavaCheckBox->isChecked());
         settings->set("AutomaticJavaDownload", m_ui->autodownloadJavaCheckBox->isChecked());
     }

@@ -147,16 +147,6 @@
         </property>
        </widget>
       </item>
-      <item row="5" column="0">
-       <widget class="QCheckBox" name="skipWizardCheckBox">
-        <property name="toolTip">
-         <string>If enabled, the launcher won't prompt you to choose a Java version if one is not found on startup.</string>
-        </property>
-        <property name="text">
-         <string>Skip Java setup prompt on startup</string>
-        </property>
-       </widget>
-      </item>
       <item row="3" column="0">
        <spacer name="verticalSpacer_5">
         <property name="orientation">
@@ -364,7 +354,6 @@
   <tabstop>javaDetectBtn</tabstop>
   <tabstop>javaBrowseBtn</tabstop>
   <tabstop>skipCompatibilityCheckBox</tabstop>
-  <tabstop>skipWizardCheckBox</tabstop>
   <tabstop>autodetectJavaCheckBox</tabstop>
   <tabstop>autodownloadJavaCheckBox</tabstop>
   <tabstop>javaTestBtn</tabstop>

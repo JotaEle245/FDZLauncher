@@ -12,7 +12,7 @@ A diferencia de Fjord, ninguna exige antes una cuenta Microsoft con Minecraft: s
 
 En modo administrador (Ctrl+Shift+A) aparece además el botón genérico de authlib-injector de Fjord, que pide la dirección del servidor.
 
-En el asistente del primer inicio ("Añadir una cuenta") salen los mismos tres botones. Solo aparece si no hay ninguna cuenta.
+No hay asistente del primer inicio: quien no tiene cuenta llega a la ventana principal y la añade desde el menú de cuentas (Administrar cuentas) o, al lanzar una instancia, el launcher ofrece abrir el gestor de cuentas.
 
 ## Activar la Cuenta Epoch
 

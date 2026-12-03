@@ -861,22 +861,6 @@ SET(LAUNCHER_SOURCES
     FastFileIconProvider.cpp
     FastFileIconProvider.h
 
-    # GUI - setup wizard
-    ui/setupwizard/SetupWizard.h
-    ui/setupwizard/SetupWizard.cpp
-    ui/setupwizard/BaseWizardPage.h
-    ui/setupwizard/JavaWizardPage.cpp
-    ui/setupwizard/JavaWizardPage.h
-    ui/setupwizard/LanguageWizardPage.cpp
-    ui/setupwizard/LanguageWizardPage.h
-    ui/setupwizard/PasteWizardPage.cpp
-    ui/setupwizard/PasteWizardPage.h
-    ui/setupwizard/ThemeWizardPage.h
-    ui/setupwizard/AutoJavaWizardPage.cpp
-    ui/setupwizard/AutoJavaWizardPage.h
-    ui/setupwizard/LoginWizardPage.cpp
-    ui/setupwizard/LoginWizardPage.h
-
     # GUI - themes
     ui/themes/FusionTheme.cpp
     ui/themes/FusionTheme.h
@@ -1097,8 +1081,6 @@ SET(LAUNCHER_SOURCES
     ui/widgets/EnvironmentVariables.h
     ui/widgets/IconLabel.cpp
     ui/widgets/IconLabel.h
-    ui/widgets/JavaWizardWidget.cpp
-    ui/widgets/JavaWizardWidget.h
     ui/widgets/LabeledToolButton.cpp
     ui/widgets/LabeledToolButton.h
     ui/widgets/LanguageSelectionWidget.cpp
@@ -1186,9 +1168,6 @@ endif()
 
 qt_wrap_ui(LAUNCHER_UI
     ui/MainWindow.ui
-    ui/setupwizard/PasteWizardPage.ui
-    ui/setupwizard/AutoJavaWizardPage.ui
-    ui/setupwizard/LoginWizardPage.ui
     ui/pages/global/AccountListPage.ui
     ui/pages/global/JavaPage.ui
     ui/pages/global/LauncherPage.ui
