@@ -52,6 +52,7 @@
 #include "ui/InstanceWindow.h"
 #include "ui/MainWindow.h"
 #include "fdz/FdzAccountButtons.h"
+#include "fdz/FdzDataMigration.h"
 #include "fdz/translations/FdzTranslations.h"
 #include "fdz/ui/FdzMainWindow.h"
 #include "ui/ToolTipFilter.h"
@@ -411,6 +412,21 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             m_portable = true;
         }
 #endif
+
+        // Epoch Launcher se llamaba FDZ Launcher: se mueve su carpeta de datos antes de abrir nada
+        if (!m_portable && !DesktopServices::isSnap()) {
+            QString migrationError;
+            const QString legacyPath = FdzDataMigration::legacyDataPath(dataPath);
+            if (FdzDataMigration::migrate(legacyPath, dataPath, BuildConfig.LAUNCHER_CONFIGFILE, &migrationError) ==
+                FdzDataMigration::Result::Failed) {
+                showFatalErrorMessage("No se pudieron mover los datos de FDZ Launcher",
+                                      QString("%1 necesita mover tus datos de\n%2\na\n%3\npero no pudo hacerlo (%4).\n\n"
+                                              "Cierra FDZ Launcher y Minecraft si están abiertos y vuelve a abrir %1.")
+                                          .arg(BuildConfig.LAUNCHER_DISPLAYNAME, QDir::toNativeSeparators(legacyPath),
+                                               QDir::toNativeSeparators(dataPath), migrationError));
+                return;
+            }
+        }
     }
 
     if (!FS::ensureFolderPathExists(dataPath)) {
@@ -627,7 +643,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     {
         // Provide a fallback for migration from PolyMC
         m_settings.reset(new INISettingsObject(
-            { BuildConfig.LAUNCHER_CONFIGFILE, "pollymc.cfg", "prismlauncher.cfg", "polymc.cfg", "multimc.cfg" }, this));
+            { BuildConfig.LAUNCHER_CONFIGFILE, "fdzlauncher.cfg", "pollymc.cfg", "prismlauncher.cfg", "polymc.cfg", "multimc.cfg" }, this));
 
         // Theming
         m_settings->registerSetting("IconTheme", QString());

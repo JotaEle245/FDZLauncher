@@ -583,6 +583,8 @@ set(FDZ_MODPACK_SOURCES
     # cuentas
     fdz/FdzAccountButtons.h
     fdz/FdzAccountButtons.cpp
+    fdz/FdzDataMigration.h
+    fdz/FdzDataMigration.cpp
 )
 
 set(TECHNIC_SOURCES
