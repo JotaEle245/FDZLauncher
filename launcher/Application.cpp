@@ -44,6 +44,10 @@
 #include "BuildConfig.h"
 
 #include "DataMigrationTask.h"
+#include "fdz/FdzAccountButtons.h"
+#include "fdz/FdzDataMigration.h"
+#include "fdz/translations/FdzTranslations.h"
+#include "fdz/ui/FdzMainWindow.h"
 #include "java/JavaInstallList.h"
 #include "net/PasteUpload.h"
 #include "tasks/Task.h"
@@ -51,9 +55,6 @@
 #include "ui/GuiUtil.h"
 #include "ui/InstanceWindow.h"
 #include "ui/MainWindow.h"
-#include "fdz/FdzAccountButtons.h"
-#include "fdz/translations/FdzTranslations.h"
-#include "fdz/ui/FdzMainWindow.h"
 #include "ui/ToolTipFilter.h"
 #include "ui/ViewLogWindow.h"
 
@@ -298,6 +299,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     setApplicationDisplayName(QString("%1 %2").arg(BuildConfig.LAUNCHER_DISPLAYNAME, BuildConfig.printableVersionString()));
     setApplicationVersion(BuildConfig.printableVersionString() + "\n" + BuildConfig.GIT_COMMIT);
     setDesktopFileName(BuildConfig.LAUNCHER_APPID);
+    setWindowIcon(logo());
     m_startTime = QDateTime::currentDateTime();
 
     // Don't quit on hiding the last window
@@ -375,18 +377,23 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 #endif
     }
 
+    QString migrationLog;  // resultado de la migración, para escribirlo al log cuando ya esté instalado
+    bool migrationLogIsWarning = false;
     QString adjustedBy;
     QString dataPath;
     // change folder
-    QString dataDirEnv;
+    QString dataDirEnv = QProcessEnvironment::systemEnvironment().value(QString("%1_DATA_DIR").arg(BuildConfig.LAUNCHER_NAME.toUpper()));
+    if (dataDirEnv.isEmpty()) {
+        // compatibilidad: FDZ Launcher usaba FDZLAUNCHER_DATA_DIR
+        dataDirEnv = QProcessEnvironment::systemEnvironment().value(QStringLiteral("FDZLAUNCHER_DATA_DIR"));
+    }
     QString dirParam = parser.value("dir");
     if (!dirParam.isEmpty()) {
         // the dir param. it makes multimc data path point to whatever the user specified
         // on command line
         adjustedBy = "Command line";
         dataPath = dirParam;
-    } else if (dataDirEnv = QProcessEnvironment::systemEnvironment().value(QString("%1_DATA_DIR").arg(BuildConfig.LAUNCHER_NAME.toUpper()));
-               !dataDirEnv.isEmpty()) {
+    } else if (!dataDirEnv.isEmpty()) {
         adjustedBy = "System environment";
         dataPath = dataDirEnv;
     } else {
@@ -411,6 +418,38 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             m_portable = true;
         }
 #endif
+
+        // Epoch Launcher: migra la carpeta de datos de la versión FDZ Launcher anterior antes de abrir nada
+        if (!m_portable && !DesktopServices::isSnap()) {
+            QString migrationError;
+            const QString legacyPath = FdzDataMigration::legacyDataPath(dataPath);
+            const auto migrationResult = FdzDataMigration::migrate(legacyPath, dataPath, BuildConfig.LAUNCHER_CONFIGFILE, &migrationError);
+            if (migrationResult == FdzDataMigration::Result::Migrated) {
+                migrationLog = QStringLiteral("Datos migrados de %1 a %2").arg(legacyPath, dataPath);
+            } else if (migrationResult == FdzDataMigration::Result::Skipped) {
+                migrationLog = QStringLiteral("No se migra %1 porque %2 ya tiene contenido").arg(legacyPath, dataPath);
+                migrationLogIsWarning = true;
+                // con --launch (accesos directos de instancia) no se bloquea el arranque con un diálogo: queda solo en el log
+                if (m_instanceIdToLaunch.isEmpty()) {
+                    CustomMessageBox::selectable(nullptr, tr("Datos de FDZ Launcher sin migrar"),
+                                                 tr("Se encontraron datos de FDZ Launcher en\n%1\npero %2 ya tiene datos propios en\n%3,\n"
+                                                    "así que no se movió nada. Si quieres conservar tus cuentas e instancias anteriores, "
+                                                    "cierra %2 y copia el contenido a mano. Después de copiar lo que quieras conservar, "
+                                                    "borra o renombra la carpeta de FDZ Launcher para que este aviso no vuelva a aparecer.")
+                                                     .arg(QDir::toNativeSeparators(legacyPath), BuildConfig.LAUNCHER_DISPLAYNAME,
+                                                          QDir::toNativeSeparators(dataPath)),
+                                                 QMessageBox::Warning)
+                        ->exec();
+                }
+            } else if (migrationResult == FdzDataMigration::Result::Failed) {
+                showFatalErrorMessage(tr("No se pudieron mover los datos de FDZ Launcher"),
+                                      tr("%1 necesita mover tus datos de\n%2\na\n%3\npero no pudo hacerlo (%4).\n\n"
+                                         "Cierra FDZ Launcher y Minecraft si están abiertos y vuelve a abrir %1.")
+                                          .arg(BuildConfig.LAUNCHER_DISPLAYNAME, QDir::toNativeSeparators(legacyPath),
+                                               QDir::toNativeSeparators(dataPath), migrationError));
+                return;
+            }
+        }
     }
 
     if (!FS::ensureFolderPathExists(dataPath)) {
@@ -573,10 +612,15 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         }
 
         qInfo() << "<> Log initialized.";
+
+        // la migración corre antes de instalar el logger: se registra aquí su resultado
+        if (!migrationLog.isEmpty()) {
+            if (migrationLogIsWarning)
+                qWarning().noquote() << migrationLog;
+            else
+                qInfo().noquote() << migrationLog;
+        }
     }
-
-    // FDZ Launcher: sin migración de datos desde otros launchers
-
 
     {
         qInfo() << qPrintable(BuildConfig.LAUNCHER_DISPLAYNAME + ", " + QString(BuildConfig.LAUNCHER_COPYRIGHT).replace("\n", ", "));
@@ -627,7 +671,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     {
         // Provide a fallback for migration from PolyMC
         m_settings.reset(new INISettingsObject(
-            { BuildConfig.LAUNCHER_CONFIGFILE, "pollymc.cfg", "prismlauncher.cfg", "polymc.cfg", "multimc.cfg" }, this));
+            { BuildConfig.LAUNCHER_CONFIGFILE, "fdzlauncher.cfg", "pollymc.cfg", "prismlauncher.cfg", "polymc.cfg", "multimc.cfg" }, this));
 
         // Theming
         m_settings->registerSetting("IconTheme", QString());
@@ -1052,7 +1096,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
     // check update locks
     {
-        auto update_log_path = FS::PathCombine(m_dataPath, "logs", "fdzlauncher_update.log");
+        auto update_log_path = FS::PathCombine(m_dataPath, "logs", "epochlauncher_update.log");
 
         auto update_lock = QFileInfo(FS::PathCombine(m_dataPath, ".prism_launcher_update.lock"));
         if (update_lock.exists()) {
@@ -1066,7 +1110,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
                               "\n"
                               "This likely means that a update attempt failed. Please ensure your installation is in working order before "
                               "proceeding.\n"
-                              "Check the FDZ Launcher updater log at: \n"
+                              "Check the Epoch Launcher updater log at: \n"
                               "%7\n"
                               "for details on the last update attempt.\n"
                               "\n"
@@ -1102,7 +1146,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
                               "\n"
                               "Please ensure your installation is in working order before "
                               "proceeding.\n"
-                              "Check the FDZ Launcher updater log at: \n"
+                              "Check the Epoch Launcher updater log at: \n"
                               "%1\n"
                               "for details on the last update attempt.")
                                .arg(update_log_path);
@@ -1133,7 +1177,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             auto infoMsg = tr("Update succeeded\n"
                               "\n"
                               "You are now running %1 .\n"
-                              "Check the FDZ Launcher updater log at: \n"
+                              "Check the Epoch Launcher updater log at: \n"
                               "%2\n"
                               "for details.")
                                .arg(BuildConfig.printableVersionString())
@@ -1348,7 +1392,7 @@ void Application::performMainStartupAction()
             msgBox.setWindowTitle(tr("Fetch CurseForge Core API key?"));
             msgBox.setText(tr("Would you like to fetch the official CurseForge app's API key now?"));
             msgBox.setInformativeText(
-                tr("Using the official CurseForge app's API key may break CurseForge's terms of service but should allow FDZ Launcher "
+                tr("Using the official CurseForge app's API key may break CurseForge's terms of service but should allow Epoch Launcher "
                    "to download all mods in a modpack without you needing to download any of them manually."));
             msgBox.setStandardButtons(QMessageBox::No | QMessageBox::Yes);
             msgBox.setDefaultButton(QMessageBox::Yes);
@@ -1498,7 +1542,10 @@ JavaInstallList* Application::javalist()
 
 QIcon Application::logo()
 {
-    return QIcon(":/" + BuildConfig.LAUNCHER_SVGFILENAME);
+    QIcon icon;
+    for (int size : { 16, 24, 32, 48, 64, 128, 256 })
+        icon.addFile(QString(":/logo/epoch-icon-%1.png").arg(size), QSize(size, size));
+    return icon;
 }
 
 bool Application::openJsonEditor(const QString& filename)

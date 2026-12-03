@@ -22,7 +22,7 @@
 
 1. Ejecutar solo esa prueba con detalle para ver qué caso se cae:
    ```powershell
-   $env:PATH = "D:\dev\Qt\6.10.2\msvc2022_64\bin;D:\Proyectos\FDZLauncher\build\vcpkg_installed\x64-windows\debug\bin;$env:PATH"
+   $env:PATH = "D:\dev\Qt\6.10.2\msvc2022_64\bin;D:\Proyectos\EpochLauncher\build\vcpkg_installed\x64-windows\debug\bin;$env:PATH"
    D:\Proyectos\_fdz_build_mp\Debug\FileSystem.exe -v2 > $env:TEMP\filesystem-test.txt 2>&1
    ```
    La última línea `PASS`/`FAIL` antes del corte dice qué función lo provoca.

@@ -17,7 +17,7 @@ Para regenerar `fdz_es.qm` después de editar `fdz_es.ts`:
 
 ## El actualizador usa los mismos archivos
 
-`fdzlauncher_updater.exe` es un programa aparte, pero se enlaza con la misma librería (`fdz_translations`
+`epochlauncher_updater.exe` es un programa aparte, pero se enlaza con la misma librería (`fdz_translations`
 en `launcher/CMakeLists.txt`) y carga el mismo español al arrancar (`FdzTranslations::install`). Sus textos
 (contextos `PrismUpdaterApp` y `UpdateProgressDialog`) y los del aviso dentro del launcher (`PrismExternalUpdater`)
 que Prism no traduce están en `fdz_es.ts`.

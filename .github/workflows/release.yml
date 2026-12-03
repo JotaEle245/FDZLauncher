@@ -35,7 +35,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           submodules: "true"
-          path: "FDZLauncher-source"
+          path: "EpochLauncher-source"
       - name: Download artifacts
         uses: actions/download-artifact@v8
       - name: Grab and store version
@@ -44,21 +44,21 @@ jobs:
           echo "VERSION=$tag_name" >> $GITHUB_ENV
       - name: Package artifacts properly
         run: |
-          mv ${{ github.workspace }}/FDZLauncher-source FDZLauncher-${{ env.VERSION }}
+          mv ${{ github.workspace }}/EpochLauncher-source EpochLauncher-${{ env.VERSION }}
 
-          tar --exclude='.git' -czf FDZLauncher-${{ env.VERSION }}.tar.gz FDZLauncher-${{ env.VERSION }}
+          tar --exclude='.git' -czf EpochLauncher-${{ env.VERSION }}.tar.gz EpochLauncher-${{ env.VERSION }}
 
-          for d in FDZLauncher-Windows-MSVC*; do
+          for d in EpochLauncher-Windows-MSVC*; do
             cd "${d}" || continue
             LEGACY="$(echo -n ${d} | grep -o Legacy || true)"
             ARM64="$(echo -n ${d} | grep -o arm64 || true)"
             INST="$(echo -n ${d} | grep -o Setup || true)"
             PORT="$(echo -n ${d} | grep -o Portable || true)"
-            NAME="FDZLauncher-Windows-MSVC"
+            NAME="EpochLauncher-Windows-MSVC"
             test -z "${LEGACY}" || NAME="${NAME}-Legacy"
             test -z "${ARM64}" || NAME="${NAME}-arm64"
             test -z "${PORT}" || NAME="${NAME}-Portable"
-            test -z "${INST}" || mv FDZLauncher-*.exe ../${NAME}-Setup-${{ env.VERSION }}.exe
+            test -z "${INST}" || mv EpochLauncher-*.exe ../${NAME}-Setup-${{ env.VERSION }}.exe
             test -n "${INST}" || zip -r -9 "../${NAME}-${{ env.VERSION }}.zip" *
             cd ..
           done
@@ -69,15 +69,15 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag_name: ${{ github.ref }}
-          name: FDZ Launcher ${{ env.VERSION }}
+          name: Epoch Launcher ${{ env.VERSION }}
           draft: true
           prerelease: false
           fail_on_unmatched_files: true
           files: |
-            FDZLauncher-Windows-MSVC-arm64-${{ env.VERSION }}.zip
-            FDZLauncher-Windows-MSVC-arm64-Portable-${{ env.VERSION }}.zip
-            FDZLauncher-Windows-MSVC-arm64-Setup-${{ env.VERSION }}.exe
-            FDZLauncher-Windows-MSVC-${{ env.VERSION }}.zip
-            FDZLauncher-Windows-MSVC-Portable-${{ env.VERSION }}.zip
-            FDZLauncher-Windows-MSVC-Setup-${{ env.VERSION }}.exe
-            FDZLauncher-${{ env.VERSION }}.tar.gz
+            EpochLauncher-Windows-MSVC-arm64-${{ env.VERSION }}.zip
+            EpochLauncher-Windows-MSVC-arm64-Portable-${{ env.VERSION }}.zip
+            EpochLauncher-Windows-MSVC-arm64-Setup-${{ env.VERSION }}.exe
+            EpochLauncher-Windows-MSVC-${{ env.VERSION }}.zip
+            EpochLauncher-Windows-MSVC-Portable-${{ env.VERSION }}.zip
+            EpochLauncher-Windows-MSVC-Setup-${{ env.VERSION }}.exe
+            EpochLauncher-${{ env.VERSION }}.tar.gz
