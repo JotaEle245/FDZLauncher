@@ -18,7 +18,8 @@ inline const QString LEGACY_CONFIG_FILE = QStringLiteral("fdzlauncher.cfg");
 inline const QString LEGACY_UPDATE_CONFIG_FILE = QStringLiteral("fdzlauncher_update.cfg");
 inline const QString UPDATE_CONFIG_FILE = QStringLiteral("epochlauncher_update.cfg");
 
-enum class Result { NothingToDo, Migrated, Failed };
+// Skipped: la carpeta anterior existe pero el destino ya tiene datos, así que no se migró (hay que avisar al usuario).
+enum class Result { NothingToDo, Migrated, Skipped, Failed };
 
 // <carpeta padre de dataPath>/FDZLauncher
 QString legacyDataPath(const QString& dataPath);

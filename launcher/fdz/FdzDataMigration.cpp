@@ -68,7 +68,7 @@ Result migrate(const QString& legacyPath, const QString& dataPath, const QString
     if (QDir(dataClean).exists()) {
         if (!QDir(dataClean).isEmpty()) {
             qWarning() << "No se migra la carpeta de datos anterior" << legacyClean << "porque la nueva ya tiene contenido:" << dataClean;
-            return Result::NothingToDo;
+            return Result::Skipped;
         }
         QDir().rmdir(dataClean);
     }

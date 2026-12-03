@@ -418,8 +418,17 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         if (!m_portable && !DesktopServices::isSnap()) {
             QString migrationError;
             const QString legacyPath = FdzDataMigration::legacyDataPath(dataPath);
-            if (FdzDataMigration::migrate(legacyPath, dataPath, BuildConfig.LAUNCHER_CONFIGFILE, &migrationError) ==
-                FdzDataMigration::Result::Failed) {
+            const auto migrationResult = FdzDataMigration::migrate(legacyPath, dataPath, BuildConfig.LAUNCHER_CONFIGFILE, &migrationError);
+            if (migrationResult == FdzDataMigration::Result::Skipped) {
+                CustomMessageBox::selectable(nullptr, tr("Datos de FDZ Launcher sin migrar"),
+                                             tr("Se encontraron datos de FDZ Launcher en\n%1\npero %2 ya tiene datos propios en\n%3,\n"
+                                                "así que no se movió nada. Si quieres conservar tus cuentas e instancias anteriores, "
+                                                "cierra %2 y copia el contenido a mano.")
+                                                 .arg(QDir::toNativeSeparators(legacyPath), BuildConfig.LAUNCHER_DISPLAYNAME,
+                                                      QDir::toNativeSeparators(dataPath)),
+                                             QMessageBox::Warning)
+                    ->exec();
+            } else if (migrationResult == FdzDataMigration::Result::Failed) {
                 showFatalErrorMessage(tr("No se pudieron mover los datos de FDZ Launcher"),
                                       tr("%1 necesita mover tus datos de\n%2\na\n%3\npero no pudo hacerlo (%4).\n\n"
                                          "Cierra FDZ Launcher y Minecraft si están abiertos y vuelve a abrir %1.")

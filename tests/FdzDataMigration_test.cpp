@@ -62,7 +62,7 @@ class FdzDataMigrationTest : public QObject {
         QDir().mkpath(tmp.filePath("FDZLauncher"));
         writeFile(tmp.filePath("EpochLauncher/x.txt"), "x");
         QString error;
-        QCOMPARE(migrate(tmp.filePath("FDZLauncher"), tmp.filePath("EpochLauncher"), CONFIG, &error), Result::NothingToDo);
+        QCOMPARE(migrate(tmp.filePath("FDZLauncher"), tmp.filePath("EpochLauncher"), CONFIG, &error), Result::Skipped);
         QVERIFY(QDir(tmp.filePath("FDZLauncher")).exists());
     }
 
