@@ -548,6 +548,19 @@ Function .onInit
 StrCpy $FdzUpdate 0
 ${GetParameters} $R0
 
+; Epoch Launcher se llamaba FDZ Launcher: si no hay una instalación previa de Epoch, se hereda la carpeta del FDZ Launcher
+; anterior (solo si existe). Su desinstalador (sección UninstallPrevious) corre antes de copiar archivos y solo borra los suyos.
+; Si $INSTDIR ya no es el valor por defecto (por ejemplo /D=), no se toca.
+ReadRegStr $R4 HKCU "Software\@Launcher_CommonName@" "InstallDir"
+${If} $R4 == ""
+${AndIf} $INSTDIR == "$LOCALAPPDATA\Programs\@Launcher_CommonName@"
+  ReadRegStr $R4 HKCU "${LEGACY_UNINST_KEY}" "InstallLocation"
+  ${If} $R4 != ""
+  ${AndIf} ${FileExists} "$R4\*.*"
+    StrCpy $INSTDIR $R4
+  ${EndIf}
+${EndIf}
+
 ; FDZ Launcher: /EPOCHUPDATE (o /FDZUPDATE del FDZ Launcher anterior) solo lo pasa el actualizador del launcher (junto con /S). Un instalador manual nunca lo lleva.
 ClearErrors
 ${GetOptions} $R0 "/EPOCHUPDATE" $R1
