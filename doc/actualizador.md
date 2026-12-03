@@ -1,4 +1,4 @@
-# FDZ Launcher: actualizador automático
+# Epoch Launcher: actualizador automático
 
 Actualizado: 2026-11-30
 
@@ -63,7 +63,7 @@ La actualización normal (obligatoria) ya se probó en real; el resto de los cas
 
 - Compilación completa del launcher y del actualizador, con warnings como errores.
 - Pruebas unitarias: `Version` (72 casos) y `UpdateGuard` (11 casos), todas en verde.
-- Las traducciones se cargan dentro de `fdzlauncher_updater.exe`; 0 textos del actualizador sin traducir.
+- Las traducciones se cargan dentro de `epochlauncher_updater.exe`; 0 textos del actualizador sin traducir.
 - Prueba real del 29/11: versión instalada 0.9.0, candidata 0.9.1, GitHub entregó el `sha256`, descarga "complete and verified", el Setup arrancó y el freno quedó limpio.
 
 **Pendiente de probar**
@@ -96,7 +96,7 @@ Se prueba con la serie 0.9.x: la Release publicada instala el código del tag, n
 - [ ] **Pre-release omitida:** tag `0.9.3-beta.1`, marcar "Set as a pre-release" y publicar. Omitir → no vuelve a salir al reabrir; Ayuda → Buscar actualizaciones sí la ofrece.
 - [ ] **Pre-release a normal:** desde la beta, publicar la normal del mismo número; debe instalarse sola.
 - [ ] **Partida en curso:** con Minecraft abierto, Buscar actualizaciones → "Se actualizará al cerrar Minecraft"; al cerrar el juego, actualiza.
-- [ ] **Freno anti-bucle:** con el launcher cerrado, añadir a `%APPDATA%\FDZLauncher\fdzlauncher_update.cfg`:
+- [ ] **Freno anti-bucle:** con el launcher cerrado, añadir a `%APPDATA%\EpochLauncher\epochlauncher_update.cfg`:
   ```ini
   [install]
   pending_tag=<la versión publicada>
@@ -106,7 +106,7 @@ Se prueba con la serie 0.9.x: la Release publicada instala el código del tag, n
 - [ ] **Opciones conservadas:** con acceso directo en el escritorio, comprobar que sigue ahí tras una actualización.
 - [ ] **Build de PR:** el artefacto de un PR se instala sin errores y no tiene "Buscar actualizaciones".
 
-Logs a revisar en `%APPDATA%\FDZLauncher\logs`: `FDZLauncherUpdater-CheckOnly-0.log` (chequeo), `FDZLauncherUpdater-0.log` (instalación) y `fdzlauncher_update.log` (resumen).
+Logs a revisar en `%APPDATA%\EpochLauncher\logs`: `EpochLauncherUpdater-CheckOnly-0.log` (chequeo), `EpochLauncherUpdater-0.log` (instalación) y `epochlauncher_update.log` (resumen).
 
 ## Entorno local
 
@@ -114,9 +114,9 @@ La configuración normal de F7/F5 no cambió; la versión de prueba vive en carp
 
 | Carpeta | Versión | Actualizador | Para qué |
 | --- | --- | --- | --- |
-| `build\` → `install\` | 1.0.0-\<rama\> | No | Desarrollo diario (F7 compila e instala, F5 abre `install\fdzlauncher.exe`) |
+| `build\` → `install\` | 1.0.0-\<rama\> | No | Desarrollo diario (F7 compila e instala, F5 abre `install\epochlauncher.exe`) |
 | `build\updater\` → `build\updater-install\` | 0.9.0 | Sí | Solo pruebas de actualización: se actualiza sola a la Release publicada |
-| `%LOCALAPPDATA%\Programs\FDZLauncher` | 0.9.1 | Sí | Instalación de prueba hecha con el Setup |
+| `%LOCALAPPDATA%\Programs\EpochLauncher` | 0.9.1 | Sí | Instalación de prueba hecha con el Setup |
 
 **Para volver a F7/F5:**
 
@@ -125,7 +125,7 @@ La configuración normal de F7/F5 no cambió; la versión de prueba vive en carp
    git restore -- CMakeLists.txt buildconfig/BuildConfig.cpp.in buildconfig/BuildConfig.h launcher/CMakeLists.txt launcher/ui/MainWindow.cpp
    ```
 2. En VS Code: CMake: Select Configure Preset → "FDZ local (Windows MSVC)"; CMake: Select Build Preset → "Debug: compilar y preparar carpeta install".
-3. F7, luego F5. Comprobar con `.\install\fdzlauncher.exe --version`.
+3. F7, luego F5. Comprobar con `.\install\epochlauncher.exe --version`.
 4. Opcional: borrar `build\updater` y `build\updater-install`.
 
 ## Pasos para armar el próximo plan

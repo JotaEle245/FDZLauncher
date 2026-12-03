@@ -18,7 +18,7 @@ CMakeUserPresets.json
 /.project
 /.settings
 /.idea
-/.vscode
+/.zed
 /.vs
 cmake-build-*/
 Debug

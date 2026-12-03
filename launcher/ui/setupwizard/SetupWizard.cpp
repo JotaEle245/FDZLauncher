@@ -18,6 +18,7 @@ SetupWizard::SetupWizard(QWidget* parent) : QWizard(parent)
     // make it ugly everywhere to avoid variability in theming
     setWizardStyle(QWizard::ClassicStyle);
     setOptions(QWizard::NoCancelButton | QWizard::IndependentPages | QWizard::HaveCustomButton1);
+    setPixmap(QWizard::LogoPixmap, APPLICATION->logo().pixmap(48));
 
     retranslate();
 

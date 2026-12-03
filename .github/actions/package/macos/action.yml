@@ -1,5 +1,5 @@
 name: Package for macOS
-description: Create a macOS package for FDZ Launcher
+description: Create a macOS package for Epoch Launcher
 
 inputs:
   version:
@@ -62,7 +62,7 @@ runs:
         cmake --install ${{ env.BUILD_DIR }} --config ${{ inputs.build-type }}
 
         cd ${{ env.INSTALL_DIR }}
-        chmod +x "FDZLauncher.app/Contents/MacOS/fdzlauncher"
+        chmod +x "EpochLauncher.app/Contents/MacOS/epochlauncher"
 
         if [ -n '${{ inputs.apple-codesign-id }}' ]; then
           APPLE_CODESIGN_ID='${{ inputs.apple-codesign-id }}'
@@ -72,8 +72,8 @@ runs:
           ENTITLEMENTS_FILE='../program_info/AdhocSignedApp.entitlements'
         fi
 
-        sudo codesign --sign "$APPLE_CODESIGN_ID" --deep --force --entitlements "$ENTITLEMENTS_FILE" --options runtime "FDZLauncher.app/Contents/MacOS/fdzlauncher"
-        mv "FDZLauncher.app" "FDZ Launcher.app"
+        sudo codesign --sign "$APPLE_CODESIGN_ID" --deep --force --entitlements "$ENTITLEMENTS_FILE" --options runtime "EpochLauncher.app/Contents/MacOS/epochlauncher"
+        mv "EpochLauncher.app" "Epoch Launcher.app"
 
     - name: Notarize
       shell: bash
@@ -83,18 +83,18 @@ runs:
         cd ${{ env.INSTALL_DIR }}
 
         if [ -n '${{ inputs.apple-notarize-password }}' ]; then
-          ditto -c -k --sequesterRsrc --keepParent "FDZ Launcher.app" ../FDZLauncher.zip
-          xcrun notarytool submit ../FDZLauncher.zip \
+          ditto -c -k --sequesterRsrc --keepParent "Epoch Launcher.app" ../EpochLauncher.zip
+          xcrun notarytool submit ../EpochLauncher.zip \
             --wait --progress \
             --apple-id '${{ inputs.apple-notarize-apple-id }}' \
             --team-id '${{ inputs.apple-notarize-team-id }}' \
             --password '${{ inputs.apple-notarize-password }}'
 
-          xcrun stapler staple "FDZ Launcher.app"
+          xcrun stapler staple "Epoch Launcher.app"
         else
           echo ":warning: Skipping notarization as credentials are not present." >> $GITHUB_STEP_SUMMARY
         fi
-        ditto -c -k --sequesterRsrc --keepParent "FDZ Launcher.app" ../FDZLauncher.zip
+        ditto -c -k --sequesterRsrc --keepParent "Epoch Launcher.app" ../EpochLauncher.zip
 
     - name: Create DMG
       shell: bash
@@ -104,23 +104,23 @@ runs:
         cd ${{ env.INSTALL_DIR }}
 
         mkdir -p src
-        cp -R "FDZ Launcher.app" src/
+        cp -R "Epoch Launcher.app" src/
 
         ln -s /Applications src/
 
         hdiutil create \
-            -volname "FDZ Launcher ${{ inputs.version }}" \
+            -volname "Epoch Launcher ${{ inputs.version }}" \
             -srcfolder src \
             -ov -format ULMO \
-            "../FDZLauncher.dmg"
+            "../EpochLauncher.dmg"
 
     - name: Make Sparkle signature
       shell: bash
       run: |
         if [ '${{ inputs.sparkle-ed25519-key }}' != '' ]; then
           echo '${{ inputs.sparkle-ed25519-key }}' > ed25519-priv.pem
-          signature_zip=$(/opt/homebrew/opt/openssl@3/bin/openssl pkeyutl -sign -rawin -in ${{ github.workspace }}/FDZLauncher.zip -inkey ed25519-priv.pem | openssl base64 | tr -d \\n)
-          signature_dmg=$(/opt/homebrew/opt/openssl@3/bin/openssl pkeyutl -sign -rawin -in ${{ github.workspace }}/FDZLauncher.dmg -inkey ed25519-priv.pem | openssl base64 | tr -d \\n)
+          signature_zip=$(/opt/homebrew/opt/openssl@3/bin/openssl pkeyutl -sign -rawin -in ${{ github.workspace }}/EpochLauncher.zip -inkey ed25519-priv.pem | openssl base64 | tr -d \\n)
+          signature_dmg=$(/opt/homebrew/opt/openssl@3/bin/openssl pkeyutl -sign -rawin -in ${{ github.workspace }}/EpochLauncher.dmg -inkey ed25519-priv.pem | openssl base64 | tr -d \\n)
           rm ed25519-priv.pem
           cat >> $GITHUB_STEP_SUMMARY << EOF
         ### Artifact Information :information_source:
@@ -137,11 +137,11 @@ runs:
     - name: Upload binary tarball
       uses: actions/upload-artifact@v7
       with:
-        name: FDZLauncher-${{ inputs.artifact-name }}-${{ inputs.version }}-${{ inputs.build-type }}
-        path: FDZLauncher.zip
+        name: EpochLauncher-${{ inputs.artifact-name }}-${{ inputs.version }}-${{ inputs.build-type }}
+        path: EpochLauncher.zip
 
     - name: Upload disk image
       uses: actions/upload-artifact@v7
       with:
-        name: FDZLauncher-${{ inputs.artifact-name }}-${{ inputs.version }}-${{ inputs.build-type }}.dmg
-        path: FDZLauncher.dmg
+        name: EpochLauncher-${{ inputs.artifact-name }}-${{ inputs.version }}-${{ inputs.build-type }}.dmg
+        path: EpochLauncher.dmg

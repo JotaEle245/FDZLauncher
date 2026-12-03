@@ -583,6 +583,8 @@ set(FDZ_MODPACK_SOURCES
     # cuentas
     fdz/FdzAccountButtons.h
     fdz/FdzAccountButtons.cpp
+    fdz/FdzDataMigration.h
+    fdz/FdzDataMigration.cpp
 )
 
 set(TECHNIC_SOURCES
@@ -1274,6 +1276,10 @@ qt_wrap_ui(PRISMUPDATER_UI
 ######## Windows resource files ########
 if(WIN32)
     set(LAUNCHER_RCS ${CMAKE_CURRENT_BINARY_DIR}/../${Launcher_Branding_WindowsRC})
+    # El .rc incluye el icono y el manifiesto por nombre; sin esto Ninja no recompila el recurso si solo cambian ellos
+    string(REGEX REPLACE "\\.rc$" ".manifest" Launcher_Branding_Manifest "${Launcher_Branding_WindowsRC}")
+    set_source_files_properties(${LAUNCHER_RCS} PROPERTIES OBJECT_DEPENDS
+        "${CMAKE_CURRENT_BINARY_DIR}/../${Launcher_Branding_ICO};${CMAKE_CURRENT_BINARY_DIR}/../${Launcher_Branding_Manifest}")
 endif()
 
 ######## Precompiled Headers ###########
@@ -1425,7 +1431,7 @@ if(Launcher_BUILD_UPDATER)
     add_library(prism_updater_logic STATIC ${PRISMUPDATER_SOURCES} ${TASKS_SOURCES} ${PRISMUPDATER_UI})
     target_include_directories(prism_updater_logic PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 
-    # FDZ Launcher: fdzlauncher_updater.exe es un programa aparte y también muestra ventanas; lleva el mismo español incluido
+    # FDZ Launcher: epochlauncher_updater.exe es un programa aparte y también muestra ventanas; lleva el mismo español incluido
     target_link_libraries(prism_updater_logic fdz_translations)
 
     if(${Launcher_USE_PCH})

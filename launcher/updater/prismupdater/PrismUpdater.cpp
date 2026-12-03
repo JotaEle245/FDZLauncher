@@ -103,11 +103,11 @@ PrismUpdaterApp::PrismUpdaterApp(int& argc, char** argv) : QApplication(argc, ar
 
     // Command line parsing
     QCommandLineParser parser;
-    parser.setApplicationDescription(QObject::tr("An auto-updater for FDZ Launcher"));
+    parser.setApplicationDescription(QObject::tr("An auto-updater for Epoch Launcher"));
 
     parser.addOptions(
         { { { "d", "dir" }, tr("Use a custom path as application root (use '.' for current directory)."), tr("directory") },
-          { { "V", "fdzlauncher-version" },
+          { { "V", "epochlauncher-version" },
             tr("Use this version as the installed launcher version. (provided because stdout can not be reliably captured on windows)"),
             tr("installed launcher version") },
           { { "I", "install-version" }, "Install a specific version.", tr("version name") },
@@ -189,19 +189,20 @@ PrismUpdaterApp::PrismUpdaterApp(int& argc, char** argv) : QApplication(argc, ar
 #endif
     }
 
-    m_updateLogPath = FS::PathCombine(m_dataPath, "logs", "fdzlauncher_update.log");
+    m_updateLogPath = FS::PathCombine(m_dataPath, "logs", "epochlauncher_update.log");
 
     {  // setup logging
         FS::ensureFolderPathExists(FS::PathCombine(m_dataPath, "logs"));
-        // FDZ Launcher: el chequeo de cada inicio (--check-only) tiene sus propios archivos (FDZLauncherUpdater-CheckOnly-N.log),
-        // así no empuja fuera de la rotación el log de la instalación (FDZLauncherUpdater-N.log). Antes se leía m_checkOnly
+        // FDZ Launcher: el chequeo de cada inicio (--check-only) tiene sus propios archivos (EpochLauncherUpdater-CheckOnly-N.log),
+        // así no empuja fuera de la rotación el log de la instalación (EpochLauncherUpdater-N.log). Antes se leía m_checkOnly
         // sin haberse asignado todavía, y los dos tipos compartían los mismos archivos.
         static const QString baseLogFile =
             BuildConfig.LAUNCHER_NAME + "Updater" + (parser.isSet("check-only") ? "-CheckOnly" : "") + "-%0.log";
         static const QString logBase = FS::PathCombine(m_dataPath, "logs", baseLogFile);
 
         // También se ensuciaba la carpeta de trabajo con un "logs" vacío: la rotación va en la carpeta de logs de los datos
-        if (FS::ensureFolderPathExists(FS::PathCombine(m_dataPath, "logs"))) {  // enough history to track both launches of the updater during a portable install
+        if (FS::ensureFolderPathExists(
+                FS::PathCombine(m_dataPath, "logs"))) {  // enough history to track both launches of the updater during a portable install
             FS::move(logBase.arg(1), logBase.arg(2));
             FS::move(logBase.arg(0), logBase.arg(1));
         }
@@ -353,7 +354,7 @@ PrismUpdaterApp::PrismUpdaterApp(int& argc, char** argv) : QApplication(argc, ar
 
     // FDZ Launcher: el launcher pasa su versión exacta, la misma que ve el jugador ("1.0.1" o "1.1.0-beta.1").
     // Si no la pasa, run() se la pregunta al ejecutable con --version.
-    m_prismVersion = parser.value("fdzlauncher-version").trimmed();
+    m_prismVersion = parser.value("epochlauncher-version").trimmed();
     // --pre-release se sigue aceptando para no romper llamadas antiguas, pero ya no hace nada: siempre se consideran ambas.
 
     auto marker_file_path = QDir(m_rootPath).absoluteFilePath(".prism_launcher_updater_unpack.marker");
@@ -421,7 +422,7 @@ void PrismUpdaterApp::run()
     }
 
     if (!m_prismVersion.isEmpty()) {
-        // versión recibida del launcher con --fdzlauncher-version
+        // versión recibida del launcher con --epochlauncher-version
         m_prismBinaryName = BuildConfig.LAUNCHER_APP_BINARY_NAME;
         m_prismGitCommit = BuildConfig.GIT_COMMIT;
     } else if (!loadPrismVersionFromExe(m_prismExecutable)) {
@@ -466,7 +467,7 @@ void PrismUpdaterApp::run()
 
     if (m_isFlatpak) {
         showFatalErrorMessage(tr("Updating flatpack not supported"), tr("Actions outside of checking if an update is available are not "
-                                                                        "supported when running the flatpak version of FDZ Launcher."));
+                                                                        "supported when running the flatpak version of Epoch Launcher."));
         return;
     }
     if (m_isAppimage) {
@@ -491,9 +492,8 @@ void PrismUpdaterApp::run()
                 }
             }
             if (!found) {
-                showFatalErrorMessage(
-                    tr("No release for version!"),
-                    tr("Can not find a github release for specified version %1").arg(m_userSelectedVersion.toString()));
+                showFatalErrorMessage(tr("No release for version!"),
+                                      tr("Can not find a github release for specified version %1").arg(m_userSelectedVersion.toString()));
                 return;
             }
         } else if (m_selectUI) {
@@ -763,7 +763,7 @@ void PrismUpdaterApp::performUpdate(const GitHubRelease& release)
         qCritical() << "Update to" << release.tag_name << "failed:" << error;
 
         // Un fallo que se le muestra al jugador no activa el freno anti-bucle: en el próximo inicio se vuelve a intentar
-        QSettings guardCfg(QDir(m_dataPath).absoluteFilePath("fdzlauncher_update.cfg"), QSettings::IniFormat);
+        QSettings guardCfg(QDir(m_dataPath).absoluteFilePath("epochlauncher_update.cfg"), QSettings::IniFormat);
         UpdateGuard::recordFailure(guardCfg);
 
         if (!askRetry(release.tag_name, error)) {
@@ -818,8 +818,9 @@ bool PrismUpdaterApp::askRetry(const QString& version, const QString& reason)
 
     QMessageBox box(QMessageBox::Warning, BuildConfig.LAUNCHER_DISPLAYNAME,
                     tr("The update to version %1 could not be completed.").arg(version));
-    box.setInformativeText(tr("You can try again or keep playing with the current version. The update will be tried again the next time "
-                              "you open the launcher."));
+    box.setInformativeText(
+        tr("You can try again or keep playing with the current version. The update will be tried again the next time "
+           "you open the launcher."));
     box.setDetailedText(reason);
     auto retry = box.addButton(tr("Retry"), QMessageBox::AcceptRole);
     auto play = box.addButton(tr("Play with the current version"), QMessageBox::RejectRole);
@@ -839,7 +840,7 @@ void PrismUpdaterApp::launchCurrentVersion()
     env.insert("__COMPAT_LAYER", "RUNASINVOKER");
 #endif
     // Para que el launcher no vuelva a intentar la misma actualización en esta sesión
-    env.insert("FDZLAUNCHER_SKIP_UPDATE_CHECK", "1");
+    env.insert("EPOCHLAUNCHER_SKIP_UPDATE_CHECK", "1");
     proc.setProcessEnvironment(env);
     proc.setProgram(m_prismExecutable);
     if (!proc.startDetached()) {
@@ -877,7 +878,8 @@ QFileInfo PrismUpdaterApp::downloadAsset(const GitHubReleaseAsset& asset, QStrin
         qDebug() << "verifying download against" << asset.digest;
         download->addValidator(new Net::ChecksumValidator(QCryptographicHash::Sha256, asset.digest.mid(7)));
     } else {
-        qWarning() << "GitHub did not provide a SHA-256 digest for" << asset.name << "(digest:" << asset.digest << "); only the size is checked";
+        qWarning() << "GitHub did not provide a SHA-256 digest for" << asset.name << "(digest:" << asset.digest
+                   << "); only the size is checked";
     }
 
     // Se espera a que termine con la ventana de progreso del actualizador visible
@@ -1046,14 +1048,14 @@ bool PrismUpdaterApp::performInstall(QFileInfo file, QString* error)
     proc.setProcessEnvironment(env);
 #endif
     proc.setProgram(file.absoluteFilePath());
-    // Instalación silenciosa. /FDZUPDATE hace que el instalador conserve las opciones del jugador, omita el runtime de
+    // Instalación silenciosa. /EPOCHUPDATE hace que el instalador conserve las opciones del jugador, omita el runtime de
     // Visual Studio y vuelva a abrir el launcher al terminar (solo se pasa desde aquí, nunca en una instalación manual).
-    proc.setArguments({ "/S", "/FDZUPDATE" });
+    proc.setArguments({ "/S", "/EPOCHUPDATE" });
 
     // Freno anti-bucle: se anota que se va a lanzar el instalador para esta versión. Si tras reiniciar sigue instalada una
     // versión más vieja, el launcher no la fuerza otra vez (ver UpdateGuard.h). Un fallo mostrado al jugador borra la anotación.
     {
-        QSettings guardCfg(QDir(m_dataPath).absoluteFilePath("fdzlauncher_update.cfg"), QSettings::IniFormat);
+        QSettings guardCfg(QDir(m_dataPath).absoluteFilePath("epochlauncher_update.cfg"), QSettings::IniFormat);
         UpdateGuard::recordInstallStart(guardCfg, m_install_release.tag_name);
     }
     bool result = proc.startDetached();
@@ -1128,13 +1130,13 @@ void PrismUpdaterApp::backupAppDir()
     if (file_list.isEmpty()) {
         // best guess
         if (BuildConfig.BUILD_ARTIFACT.toLower().contains("linux")) {
-            file_list.append({ "FDZLauncher", "bin", "share", "lib" });
+            file_list.append({ "EpochLauncher", "bin", "share", "lib" });
         } else {  // windows by process of elimination
             file_list.append({
                 "jars",
-                "fdzlauncher.exe",
-                "fdzlauncher_filelink.exe",
-                "fdzlauncher_updater.exe",
+                "epochlauncher.exe",
+                "epochlauncher_filelink.exe",
+                "epochlauncher_updater.exe",
                 "qtlogging.ini",
                 "imageformats",
                 "iconengines",
@@ -1317,9 +1319,8 @@ void PrismUpdaterApp::downloadReleasePage(const QString& api_url, int page)
     connect(download.get(), &Net::Download::failed, this, &PrismUpdaterApp::downloadError);
 
     m_current_task.reset(download);
-    connect(download.get(), &Net::Download::finished, this, [this]() {
-        qDebug() << "Download" << m_current_task->getUid().toString() << "finished";
-    });
+    connect(download.get(), &Net::Download::finished, this,
+            [this]() { qDebug() << "Download" << m_current_task->getUid().toString() << "finished"; });
 
     QCoreApplication::processEvents();
 
