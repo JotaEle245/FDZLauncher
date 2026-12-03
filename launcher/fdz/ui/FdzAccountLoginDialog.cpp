@@ -34,14 +34,14 @@ QString fixUrl(const QString& url)
 
 FdzAccountLoginDialog::FdzAccountLoginDialog(QWidget* parent, const QString& serverUrl) : QDialog(parent), m_serverUrl(fixUrl(serverUrl))
 {
-    setWindowTitle(tr("Cuenta FDZ"));
+    setWindowTitle(tr("Cuenta Epoch"));
     setMinimumWidth(420);
 
     auto* layout = new QVBoxLayout(this);
 
     // El enlace es la página del servidor Drasl, donde se crea la cuenta.
     const QUrl site(m_serverUrl + "/");
-    auto* message = new QLabel(tr("Inicia sesión con tu Cuenta FDZ. Si no tienes una, regístrate en %1.")
+    auto* message = new QLabel(tr("Inicia sesión con tu Cuenta Epoch. Si no tienes una, regístrate en %1.")
                                    .arg(QStringLiteral("<a href=\"%1\">%2</a>")
                                             .arg(site.toString().toHtmlEscaped(), site.host().toHtmlEscaped())),
                                this);

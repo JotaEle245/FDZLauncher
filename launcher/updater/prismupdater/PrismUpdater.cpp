@@ -103,7 +103,7 @@ PrismUpdaterApp::PrismUpdaterApp(int& argc, char** argv) : QApplication(argc, ar
 
     // Command line parsing
     QCommandLineParser parser;
-    parser.setApplicationDescription(QObject::tr("An auto-updater for FDZ Launcher"));
+    parser.setApplicationDescription(QObject::tr("An auto-updater for Epoch Launcher"));
 
     parser.addOptions(
         { { { "d", "dir" }, tr("Use a custom path as application root (use '.' for current directory)."), tr("directory") },
@@ -466,7 +466,7 @@ void PrismUpdaterApp::run()
 
     if (m_isFlatpak) {
         showFatalErrorMessage(tr("Updating flatpack not supported"), tr("Actions outside of checking if an update is available are not "
-                                                                        "supported when running the flatpak version of FDZ Launcher."));
+                                                                        "supported when running the flatpak version of Epoch Launcher."));
         return;
     }
     if (m_isAppimage) {

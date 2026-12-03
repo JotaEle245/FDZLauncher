@@ -16,12 +16,12 @@ QString FdzTheme::id()
 
 QString FdzTheme::name()
 {
-    return QObject::tr("FDZ (morado y negro)");
+    return QObject::tr("Epoch (morado y negro)");
 }
 
 QString FdzTheme::tooltip()
 {
-    return QObject::tr("Tema oscuro morado de FDZ Launcher");
+    return QObject::tr("Tema oscuro morado de Epoch Launcher");
 }
 
 QPalette FdzTheme::colorScheme()
