@@ -5,6 +5,7 @@
 
 #include "FdzDataMigration.h"
 
+#include <QDebug>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -65,8 +66,10 @@ Result migrate(const QString& legacyPath, const QString& dataPath, const QString
         return Result::NothingToDo;
 
     if (QDir(dataClean).exists()) {
-        if (!QDir(dataClean).isEmpty())
+        if (!QDir(dataClean).isEmpty()) {
+            qWarning() << "No se migra la carpeta de datos anterior" << legacyClean << "porque la nueva ya tiene contenido:" << dataClean;
             return Result::NothingToDo;
+        }
         QDir().rmdir(dataClean);
     }
 
