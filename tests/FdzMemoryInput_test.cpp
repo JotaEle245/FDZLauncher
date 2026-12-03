@@ -40,6 +40,21 @@ class FdzMemoryInputTest : public QObject {
         QCOMPARE(input.value(), 700);
     }
 
+    void gbDisplayIsExact()
+    {
+        FdzMemoryInput input;
+        input.setRange(8, 1048576);
+        input.setUnit(Unit::GB);
+        for (int mb : { 700, 1000, 1537, 6144 }) {
+            input.setValue(mb);
+            auto* spin = input.findChild<QDoubleSpinBox*>();
+            QCOMPARE(qRound(spin->value() * 1024), mb);
+            // Reescribir el valor mostrado no debe alterar los MB.
+            spin->setValue(spin->value());
+            QCOMPARE(input.value(), mb);
+        }
+    }
+
     void userEditInGb()
     {
         FdzMemoryInput input;

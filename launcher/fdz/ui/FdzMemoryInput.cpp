@@ -65,8 +65,8 @@ FdzMemoryInput::FdzMemoryInput(QWidget* parent) : QWidget(parent)
 
     m_spinBox = new TrimmedDoubleSpinBox(this);
     m_unitBox = new QComboBox(this);
-    m_unitBox->addItem(tr("MB"), int(Unit::MB));
-    m_unitBox->addItem(tr("GB"), int(Unit::GB));
+    m_unitBox->addItem(QCoreApplication::translate("FdzMemoryUnits", "MB"), int(Unit::MB));
+    m_unitBox->addItem(QCoreApplication::translate("FdzMemoryUnits", "GB"), int(Unit::GB));
     m_unitBox->setCurrentIndex(m_unitBox->findData(int(m_unit)));
 
     layout->addWidget(m_spinBox, 1);
@@ -82,8 +82,7 @@ FdzMemoryInput::FdzMemoryInput(QWidget* parent) : QWidget(parent)
             emit valueChanged(mb);
         }
     });
-    connect(m_unitBox, &QComboBox::currentIndexChanged, this,
-            [this] { setUnit(static_cast<Unit>(m_unitBox->currentData().toInt())); });
+    connect(m_unitBox, &QComboBox::currentIndexChanged, this, [this] { setUnit(static_cast<Unit>(m_unitBox->currentData().toInt())); });
 
     refreshSpinBox();
 }
@@ -166,7 +165,7 @@ void FdzMemoryInput::refreshSpinBox()
         m_spinBox->setRange(m_minMb, m_maxMb);
         m_spinBox->setSingleStep(m_stepMb);
     } else {
-        m_spinBox->setDecimals(2);
+        m_spinBox->setDecimals(4);
         m_spinBox->setRange(FdzMemoryUnits::toDisplay(m_minMb, Unit::GB), FdzMemoryUnits::toDisplay(m_maxMb, Unit::GB));
         m_spinBox->setSingleStep(0.5);
     }
