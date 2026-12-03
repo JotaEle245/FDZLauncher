@@ -28,7 +28,7 @@ QString legacyDataPath(const QString& dataPath);
 // datos) no hace nada.
 Result migrate(const QString& legacyPath, const QString& dataPath, const QString& configFile, QString* error);
 
-// Reemplaza oldRoot por newRoot en un archivo de texto (formas "/", "\" y "\\" de los separadores). Devuelve false
+// Reemplaza oldRoot por newRoot (solo como ruta completa, no como prefijo de otro nombre) en un archivo de texto (formas "/", "\" y "\\" de los separadores). Devuelve false
 // solo si falla la lectura o la escritura.
 bool rewritePaths(const QString& filePath, const QString& oldRoot, const QString& newRoot);
 

@@ -6,6 +6,10 @@
 #include <QTemporaryDir>
 #include <QTest>
 
+#ifdef Q_OS_WIN
+#include <windows.h>
+#endif
+
 #include "fdz/FdzDataMigration.h"
 
 using namespace FdzDataMigration;
@@ -112,6 +116,30 @@ class FdzDataMigrationTest : public QObject {
 
         QCOMPARE(readFile(tmp.filePath("EpochLauncher/epochlauncher.cfg")), ("JavaPath=" + dataFwd + "/java/bin/javaw.exe\n").toUtf8());
         QCOMPARE(readFile(tmp.filePath("EpochLauncher/instances/a/instance.cfg")), ("JavaPath=" + dataEsc + "\\\\java\\\\javaw.exe\n").toUtf8());
+    }
+
+    void nothingWhenDataHasHiddenFile()
+    {
+        QTemporaryDir tmp;
+        QDir().mkpath(tmp.filePath("FDZLauncher"));
+        writeFile(tmp.filePath("EpochLauncher/.oculto"), "x");
+#ifdef Q_OS_WIN
+        SetFileAttributesW(reinterpret_cast<const wchar_t*>(tmp.filePath("EpochLauncher/.oculto").utf16()), FILE_ATTRIBUTE_HIDDEN);
+#endif
+        QString error;
+        QCOMPARE(migrate(tmp.filePath("FDZLauncher"), tmp.filePath("EpochLauncher"), CONFIG, &error), Result::Skipped);
+        QVERIFY(QDir(tmp.filePath("FDZLauncher")).exists());
+    }
+
+    void rewriteKeepsSiblingPaths()
+    {
+        QTemporaryDir tmp;
+        const QString legacy = QDir::cleanPath(tmp.filePath("FDZLauncher"));
+        const QString data = QDir::cleanPath(tmp.filePath("EpochLauncher"));
+        const QString file = tmp.filePath("x.cfg");
+        writeFile(file, ("A=" + legacy + "-backup/java\nB=" + legacy + "/java\nC=" + legacy + "\n").toUtf8());
+        QVERIFY(rewritePaths(file, legacy, data));
+        QCOMPARE(readFile(file), ("A=" + legacy + "-backup/java\nB=" + data + "/java\nC=" + data + "\n").toUtf8());
     }
 };
 
