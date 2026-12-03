@@ -423,7 +423,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
                 CustomMessageBox::selectable(nullptr, tr("Datos de FDZ Launcher sin migrar"),
                                              tr("Se encontraron datos de FDZ Launcher en\n%1\npero %2 ya tiene datos propios en\n%3,\n"
                                                 "así que no se movió nada. Si quieres conservar tus cuentas e instancias anteriores, "
-                                                "cierra %2 y copia el contenido a mano.")
+                                                "cierra %2 y copia el contenido a mano. Después de copiar lo que quieras conservar, "
+                                                "borra o renombra la carpeta de FDZ Launcher para que este aviso no vuelva a aparecer.")
                                                  .arg(QDir::toNativeSeparators(legacyPath), BuildConfig.LAUNCHER_DISPLAYNAME,
                                                       QDir::toNativeSeparators(dataPath)),
                                              QMessageBox::Warning)
