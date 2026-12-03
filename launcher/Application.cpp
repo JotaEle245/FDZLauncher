@@ -377,18 +377,23 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 #endif
     }
 
+    QString migrationLog;  // resultado de la migración, para escribirlo al log cuando ya esté instalado
+    bool migrationLogIsWarning = false;
     QString adjustedBy;
     QString dataPath;
     // change folder
-    QString dataDirEnv;
+    QString dataDirEnv = QProcessEnvironment::systemEnvironment().value(QString("%1_DATA_DIR").arg(BuildConfig.LAUNCHER_NAME.toUpper()));
+    if (dataDirEnv.isEmpty()) {
+        // compatibilidad: FDZ Launcher usaba FDZLAUNCHER_DATA_DIR
+        dataDirEnv = QProcessEnvironment::systemEnvironment().value(QStringLiteral("FDZLAUNCHER_DATA_DIR"));
+    }
     QString dirParam = parser.value("dir");
     if (!dirParam.isEmpty()) {
         // the dir param. it makes multimc data path point to whatever the user specified
         // on command line
         adjustedBy = "Command line";
         dataPath = dirParam;
-    } else if (dataDirEnv = QProcessEnvironment::systemEnvironment().value(QString("%1_DATA_DIR").arg(BuildConfig.LAUNCHER_NAME.toUpper()));
-               !dataDirEnv.isEmpty()) {
+    } else if (!dataDirEnv.isEmpty()) {
         adjustedBy = "System environment";
         dataPath = dataDirEnv;
     } else {
@@ -419,16 +424,23 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             QString migrationError;
             const QString legacyPath = FdzDataMigration::legacyDataPath(dataPath);
             const auto migrationResult = FdzDataMigration::migrate(legacyPath, dataPath, BuildConfig.LAUNCHER_CONFIGFILE, &migrationError);
-            if (migrationResult == FdzDataMigration::Result::Skipped) {
-                CustomMessageBox::selectable(nullptr, tr("Datos de FDZ Launcher sin migrar"),
-                                             tr("Se encontraron datos de FDZ Launcher en\n%1\npero %2 ya tiene datos propios en\n%3,\n"
-                                                "así que no se movió nada. Si quieres conservar tus cuentas e instancias anteriores, "
-                                                "cierra %2 y copia el contenido a mano. Después de copiar lo que quieras conservar, "
-                                                "borra o renombra la carpeta de FDZ Launcher para que este aviso no vuelva a aparecer.")
-                                                 .arg(QDir::toNativeSeparators(legacyPath), BuildConfig.LAUNCHER_DISPLAYNAME,
-                                                      QDir::toNativeSeparators(dataPath)),
-                                             QMessageBox::Warning)
-                    ->exec();
+            if (migrationResult == FdzDataMigration::Result::Migrated) {
+                migrationLog = QStringLiteral("Datos migrados de %1 a %2").arg(legacyPath, dataPath);
+            } else if (migrationResult == FdzDataMigration::Result::Skipped) {
+                migrationLog = QStringLiteral("No se migra %1 porque %2 ya tiene contenido").arg(legacyPath, dataPath);
+                migrationLogIsWarning = true;
+                // con --launch (accesos directos de instancia) no se bloquea el arranque con un diálogo: queda solo en el log
+                if (m_instanceIdToLaunch.isEmpty()) {
+                    CustomMessageBox::selectable(nullptr, tr("Datos de FDZ Launcher sin migrar"),
+                                                 tr("Se encontraron datos de FDZ Launcher en\n%1\npero %2 ya tiene datos propios en\n%3,\n"
+                                                    "así que no se movió nada. Si quieres conservar tus cuentas e instancias anteriores, "
+                                                    "cierra %2 y copia el contenido a mano. Después de copiar lo que quieras conservar, "
+                                                    "borra o renombra la carpeta de FDZ Launcher para que este aviso no vuelva a aparecer.")
+                                                     .arg(QDir::toNativeSeparators(legacyPath), BuildConfig.LAUNCHER_DISPLAYNAME,
+                                                          QDir::toNativeSeparators(dataPath)),
+                                                 QMessageBox::Warning)
+                        ->exec();
+                }
             } else if (migrationResult == FdzDataMigration::Result::Failed) {
                 showFatalErrorMessage(tr("No se pudieron mover los datos de FDZ Launcher"),
                                       tr("%1 necesita mover tus datos de\n%2\na\n%3\npero no pudo hacerlo (%4).\n\n"
@@ -600,6 +612,14 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         }
 
         qInfo() << "<> Log initialized.";
+
+        // la migración corre antes de instalar el logger: se registra aquí su resultado
+        if (!migrationLog.isEmpty()) {
+            if (migrationLogIsWarning)
+                qWarning().noquote() << migrationLog;
+            else
+                qInfo().noquote() << migrationLog;
+        }
     }
 
     {
