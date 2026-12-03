@@ -17,7 +17,7 @@ Primera entrega: la marca visible, el empaquetado y la migración de datos. El r
 | Repo `frankodiazDev/FDZLauncher` | `frankodiazDev/EpochLauncher` |
 | `FDZLauncher-Windows-MSVC-...` (Release) | `EpochLauncher-Windows-MSVC-...` |
 
-El dominio (`fdzuniga.cl`) y los iconos no cambian.
+El dominio (`fdzuniga.cl`) no cambia.
 
 ## Qué se mantiene y por qué
 
@@ -30,6 +30,28 @@ Son identificadores del contrato remoto o datos que ya están en el disco de los
 - `Launcher_FDZ_PACKS_URL` y `Launcher_FDZ_DRASL_URL` (se renombran en la entrega 2).
 - La rama git `fdz`.
 - Los nombres de la firma de Azure en CI (recursos externos).
+
+## Logo e iconos
+
+![Logo de Epoch Launcher](../program_info/logo/epoch-logo-512.png)
+
+La imagen fuente está en `program_info/logo/epoch-logo-source.png`. Los iconos solo llevan el emblema [/E] sobre el octógono oscuro, porque el texto "EPOCH LAUNCHER" no se lee a menos de 64 px. El logo completo con texto se usa solo en la documentación.
+
+| Archivo | Dónde se usa |
+| --- | --- |
+| `program_info/epochlauncher.ico` | Ejecutable, ventanas y barra de tareas en Windows, instalador y desinstalador |
+| `program_info/logo/epoch-icon-*.png` | Iconos de Qt mediante `Application::logo()` (ventanas, "Acerca de", asistente, accesos directos) |
+| `program_info/cl.fdzuniga.EpochLauncher_256.png` y `.svg` | Instalación en Linux |
+| `launcher/resources/*/scalable/launcher.svg` | Icono de tema `launcher` (SVG envoltorio con el PNG de 512 px) |
+| `program_info/epochlauncher.icns` | macOS |
+
+Para regenerarlos hay que ejecutar, desde la raíz del repositorio:
+
+```
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File program_info/genicons.epoch.ps1
+```
+
+El logo es propio de Epoch Launcher y no está bajo la licencia CC BY-SA de `program_info/LICENSE`, que cubre los logos de Prism.
 
 ## Transición de una instalación existente
 

@@ -11,6 +11,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 - FDZ Launcher pasa a llamarse Epoch Launcher: título, instalador, accesos directos, "Aplicaciones instaladas", tema "Epoch (morado y negro)", botón "Cuenta Epoch" y textos del actualizador.
 - El ejecutable pasa a ser `epochlauncher.exe` y la carpeta de datos `%APPDATA%\EpochLauncher`.
 - El instalador y el actualizador usan `/EPOCHUPDATE`. Sigue aceptando `/FDZUPDATE` para las versiones anteriores.
+- Nuevo logo de Epoch Launcher en el ejecutable, las ventanas, "Acerca de", el asistente inicial, el instalador y el desinstalador.
 
 ### Añadido
 
