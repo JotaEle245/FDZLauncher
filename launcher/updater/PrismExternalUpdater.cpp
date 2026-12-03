@@ -66,7 +66,7 @@ PrismExternalUpdater::PrismExternalUpdater(QWidget* parent, const QString& appDi
 {
     priv->appDir = QDir(appDir);
     priv->dataDir = QDir(dataDir);
-    auto settingsFile = priv->dataDir.absoluteFilePath("fdzlauncher_update.cfg");
+    auto settingsFile = priv->dataDir.absoluteFilePath("epochlauncher_update.cfg");
     priv->settings = std::make_unique<QSettings>(settingsFile, QSettings::Format::IniFormat);
     priv->parent = parent;
 
@@ -83,8 +83,8 @@ PrismExternalUpdater::PrismExternalUpdater(QWidget* parent, const QString& appDi
     // FDZ Launcher: se busca versión nueva en cada inicio. auto_check, update_interval y last_check del cfg ya no se usan.
     // Excepción: si el jugador eligió "Jugar con la versión actual" tras un fallo, el actualizador abre el launcher con esta variable
     // y esa sesión no repite el intento (se vuelve a intentar en el próximo inicio).
-    if (qEnvironmentVariableIsSet("FDZLAUNCHER_SKIP_UPDATE_CHECK")) {
-        qInfo() << "FDZLAUNCHER_SKIP_UPDATE_CHECK is set: not checking for updates in this session";
+    if (qEnvironmentVariableIsSet("EPOCHLAUNCHER_SKIP_UPDATE_CHECK")) {
+        qInfo() << "EPOCHLAUNCHER_SKIP_UPDATE_CHECK is set: not checking for updates in this session";
     } else {
         QTimer::singleShot(0, this, [this] { checkForUpdates(false); });
     }
@@ -149,7 +149,7 @@ void PrismExternalUpdater::checkForUpdates(bool triggeredByUser)
 
     // Se le pasa la versión exacta para que compare con lo que de verdad está instalado (con sufijo de pre-release incluido).
     // Las pre-releases siempre se consideran; el actualizador decide cuál toca y el launcher cómo ofrecerla.
-    QStringList args = { "--check-only", "--dir", priv->dataDir.absolutePath(), "--fdzlauncher-version", BuildConfig.printableVersionString(),
+    QStringList args = { "--check-only", "--dir", priv->dataDir.absolutePath(), "--epochlauncher-version", BuildConfig.printableVersionString(),
                          "--debug" };
 
     priv->proc = proc;
@@ -301,7 +301,7 @@ void PrismExternalUpdater::offerUpdate(const QString& versionTag, bool preReleas
             case UpdateGuard::Decision::BlockedFirstTime:
                 qCritical() << "Update to" << versionTag << "did not take effect: the installed version is still"
                             << BuildConfig.printableVersionString() << "after running the installer. Not forcing it again."
-                            << "Check the updater log (logs/fdzlauncher_update.log).";
+                            << "Check the updater log (logs/epochlauncher_update.log).";
                 QMessageBox::warning(priv->parent, BuildConfig.LAUNCHER_DISPLAYNAME,
                                      tr("The update to version %1 could not be installed automatically.\n\n"
                                         "%2 will keep working with version %3. You can try again from Help > Check for updates.")
@@ -401,7 +401,7 @@ void PrismExternalUpdater::performUpdate(const QString& versionTag) const
 
     QStringList args = { "--dir",
                          priv->dataDir.absolutePath(),
-                         "--fdzlauncher-version",
+                         "--epochlauncher-version",
                          BuildConfig.printableVersionString(),
                          "--install-version",
                          versionTag };

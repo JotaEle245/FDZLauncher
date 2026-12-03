@@ -10,7 +10,7 @@ Unicode true
 
 Name "@Launcher_DisplayName@"
 
-; FDZ Launcher: 1 cuando lo ejecuta el actualizador del launcher (con /FDZUPDATE), 0 en instalaciones manuales
+; FDZ Launcher: 1 cuando lo ejecuta el actualizador del launcher (con /EPOCHUPDATE, o /FDZUPDATE del FDZ Launcher anterior), 0 en instalaciones manuales
 Var FdzUpdate
 
 InstallDir "$LOCALAPPDATA\Programs\@Launcher_CommonName@"
@@ -21,6 +21,12 @@ OutFile "../@Launcher_CommonName@-Setup.exe"
 !define MUI_ICON "../@Launcher_Branding_ICO@"
 
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\@Launcher_CommonName@"
+
+; Epoch Launcher se llamaba FDZ Launcher: su instalación anterior se quita al instalar esta
+!define LEGACY_UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\FDZLauncher"
+!define LEGACY_BINARY "fdzlauncher"
+!define LEGACY_DISPLAYNAME "FDZ Launcher"
+!define LEGACY_APPID "FDZLauncher.App"
 
 ;--------------------------------
 
@@ -343,6 +349,8 @@ Section "" UninstallPrevious
   ${If} $FdzUpdate == 1
     nsExec::Exec /TIMEOUT=2000 'TaskKill /IM @Launcher_APP_BINARY_NAME@.exe /F'
     nsExec::Exec /TIMEOUT=2000 'TaskKill /IM @Launcher_APP_BINARY_NAME@_updater.exe /F'
+    nsExec::Exec /TIMEOUT=2000 'TaskKill /IM ${LEGACY_BINARY}.exe /F'
+    nsExec::Exec /TIMEOUT=2000 'TaskKill /IM ${LEGACY_BINARY}_updater.exe /F'
     Sleep 500
   ${EndIf}
 
@@ -358,6 +366,21 @@ Section "" UninstallPrevious
               Abort
       ${EndIf}
   ${EndIf}
+
+  ; Epoch Launcher se llamaba FDZ Launcher: se quita su instalación anterior (si la hay) sin abortar si falla
+  nsExec::Exec /TIMEOUT=2000 'TaskKill /IM ${LEGACY_BINARY}.exe /F'
+  ReadRegStr $0 HKCU "${LEGACY_UNINST_KEY}" "QuietUninstallString"
+  ${If} $0 == ""
+    ReadRegStr $0 HKCU "${LEGACY_UNINST_KEY}" "UninstallString"
+  ${EndIf}
+
+  ${If} $0 != ""
+      !insertmacro RunUninstall $0 $0
+      ${If} $0 <> 0
+          DetailPrint "No se pudo desinstalar ${LEGACY_DISPLAYNAME} (código $0)"
+      ${EndIf}
+  ${EndIf}
+  DeleteRegKey HKCU "Software\Classes\${LEGACY_BINARY}"
 
 SectionEnd
 
@@ -524,18 +547,28 @@ Function .onInit
 StrCpy $FdzUpdate 0
 ${GetParameters} $R0
 
-; FDZ Launcher: /FDZUPDATE solo lo pasa el actualizador del launcher (junto con /S). Un instalador manual nunca lo lleva.
+; FDZ Launcher: /EPOCHUPDATE (o /FDZUPDATE del FDZ Launcher anterior) solo lo pasa el actualizador del launcher (junto con /S). Un instalador manual nunca lo lleva.
+ClearErrors
+${GetOptions} $R0 "/EPOCHUPDATE" $R1
+${IfNot} ${Errors}
+  StrCpy $FdzUpdate 1
+${EndIf}
 ClearErrors
 ${GetOptions} $R0 "/FDZUPDATE" $R1
 ${IfNot} ${Errors}
   StrCpy $FdzUpdate 1
+${EndIf}
+${If} $FdzUpdate == 1
   ; El desinstalador de la versión anterior borra el acceso directo del escritorio y la asociación de archivos.
   ; Como en una actualización silenciosa no se eligen componentes, se conserva lo que el jugador ya tenía.
   ${If} ${FileExists} "$DESKTOP\@Launcher_DisplayName@.lnk"
+  ${OrIf} ${FileExists} "$DESKTOP\${LEGACY_DISPLAYNAME}.lnk"
     !insertmacro SelectSection ${DESKTOP_SHORTCUTS}
   ${EndIf}
   ReadRegStr $R2 HKCU "Software\Classes\${APPID}\shell\open\command" ""
+  ReadRegStr $R3 HKCU "Software\Classes\${LEGACY_APPID}\shell\open\command" ""
   ${If} $R2 != ""
+  ${OrIf} $R3 != ""
     !insertmacro SelectSection ${SHELL_ASSOC}
   ${EndIf}
 ${EndIf}

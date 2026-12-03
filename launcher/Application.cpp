@@ -1068,7 +1068,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
     // check update locks
     {
-        auto update_log_path = FS::PathCombine(m_dataPath, "logs", "fdzlauncher_update.log");
+        auto update_log_path = FS::PathCombine(m_dataPath, "logs", "epochlauncher_update.log");
 
         auto update_lock = QFileInfo(FS::PathCombine(m_dataPath, ".prism_launcher_update.lock"));
         if (update_lock.exists()) {

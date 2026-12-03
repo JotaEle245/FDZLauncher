@@ -7,7 +7,7 @@
  * silencio, un antivirus lo frenó, un tag mal puesto...), forzar la misma versión en cada inicio dejaría al jugador atrapado en un
  * bucle. Este freno lo evita: la misma versión no se fuerza una segunda vez, y al jugador se le avisa una sola vez.
  *
- * Estado en fdzlauncher_update.cfg, grupo [install]:
+ * Estado en epochlauncher_update.cfg, grupo [install]:
  *   pending_tag   versión para la que se lanzó el instalador sin que nadie avisara de un fallo
  *   attempts      cuántas veces seguidas se lanzó para esa versión
  *   notified_tag  versión sobre la que ya se avisó al jugador
