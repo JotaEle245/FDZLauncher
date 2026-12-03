@@ -115,7 +115,8 @@ class FdzDataMigrationTest : public QObject {
         QCOMPARE(migrate(tmp.filePath("FDZLauncher"), tmp.filePath("EpochLauncher"), CONFIG, &error), Result::Migrated);
 
         QCOMPARE(readFile(tmp.filePath("EpochLauncher/epochlauncher.cfg")), ("JavaPath=" + dataFwd + "/java/bin/javaw.exe\n").toUtf8());
-        QCOMPARE(readFile(tmp.filePath("EpochLauncher/instances/a/instance.cfg")), ("JavaPath=" + dataEsc + "\\\\java\\\\javaw.exe\n").toUtf8());
+        QCOMPARE(readFile(tmp.filePath("EpochLauncher/instances/a/instance.cfg")),
+                 ("JavaPath=" + dataEsc + "\\\\java\\\\javaw.exe\n").toUtf8());
     }
 
     void nothingWhenDataHasHiddenFile()

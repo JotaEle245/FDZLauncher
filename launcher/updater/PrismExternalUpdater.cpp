@@ -149,8 +149,9 @@ void PrismExternalUpdater::checkForUpdates(bool triggeredByUser)
 
     // Se le pasa la versión exacta para que compare con lo que de verdad está instalado (con sufijo de pre-release incluido).
     // Las pre-releases siempre se consideran; el actualizador decide cuál toca y el launcher cómo ofrecerla.
-    QStringList args = { "--check-only", "--dir", priv->dataDir.absolutePath(), "--epochlauncher-version", BuildConfig.printableVersionString(),
-                         "--debug" };
+    QStringList args = {
+        "--check-only", "--dir", priv->dataDir.absolutePath(), "--epochlauncher-version", BuildConfig.printableVersionString(), "--debug"
+    };
 
     priv->proc = proc;
     connect(proc, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
@@ -399,12 +400,10 @@ void PrismExternalUpdater::performUpdate(const QString& versionTag) const
     exeName = QString("bin/%1").arg(exeName);
 #endif
 
-    QStringList args = { "--dir",
-                         priv->dataDir.absolutePath(),
-                         "--epochlauncher-version",
-                         BuildConfig.printableVersionString(),
-                         "--install-version",
-                         versionTag };
+    QStringList args = {
+        "--dir",   priv->dataDir.absolutePath(), "--epochlauncher-version", BuildConfig.printableVersionString(), "--install-version",
+        versionTag
+    };
 
     proc.setProgram(priv->appDir.absoluteFilePath(exeName));
     proc.setArguments(args);

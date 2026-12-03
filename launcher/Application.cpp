@@ -44,6 +44,10 @@
 #include "BuildConfig.h"
 
 #include "DataMigrationTask.h"
+#include "fdz/FdzAccountButtons.h"
+#include "fdz/FdzDataMigration.h"
+#include "fdz/translations/FdzTranslations.h"
+#include "fdz/ui/FdzMainWindow.h"
 #include "java/JavaInstallList.h"
 #include "net/PasteUpload.h"
 #include "tasks/Task.h"
@@ -51,10 +55,6 @@
 #include "ui/GuiUtil.h"
 #include "ui/InstanceWindow.h"
 #include "ui/MainWindow.h"
-#include "fdz/FdzAccountButtons.h"
-#include "fdz/FdzDataMigration.h"
-#include "fdz/translations/FdzTranslations.h"
-#include "fdz/ui/FdzMainWindow.h"
 #include "ui/ToolTipFilter.h"
 #include "ui/ViewLogWindow.h"
 

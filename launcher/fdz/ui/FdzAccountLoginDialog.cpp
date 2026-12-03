@@ -41,10 +41,10 @@ FdzAccountLoginDialog::FdzAccountLoginDialog(QWidget* parent, const QString& ser
 
     // El enlace es la página del servidor Drasl, donde se crea la cuenta.
     const QUrl site(m_serverUrl + "/");
-    auto* message = new QLabel(tr("Inicia sesión con tu Cuenta Epoch. Si no tienes una, regístrate en %1.")
-                                   .arg(QStringLiteral("<a href=\"%1\">%2</a>")
-                                            .arg(site.toString().toHtmlEscaped(), site.host().toHtmlEscaped())),
-                               this);
+    auto* message =
+        new QLabel(tr("Inicia sesión con tu Cuenta Epoch. Si no tienes una, regístrate en %1.")
+                       .arg(QStringLiteral("<a href=\"%1\">%2</a>").arg(site.toString().toHtmlEscaped(), site.host().toHtmlEscaped())),
+                   this);
     message->setWordWrap(true);
     message->setTextFormat(Qt::RichText);
     message->setOpenExternalLinks(true);

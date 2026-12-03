@@ -201,7 +201,8 @@ PrismUpdaterApp::PrismUpdaterApp(int& argc, char** argv) : QApplication(argc, ar
         static const QString logBase = FS::PathCombine(m_dataPath, "logs", baseLogFile);
 
         // También se ensuciaba la carpeta de trabajo con un "logs" vacío: la rotación va en la carpeta de logs de los datos
-        if (FS::ensureFolderPathExists(FS::PathCombine(m_dataPath, "logs"))) {  // enough history to track both launches of the updater during a portable install
+        if (FS::ensureFolderPathExists(
+                FS::PathCombine(m_dataPath, "logs"))) {  // enough history to track both launches of the updater during a portable install
             FS::move(logBase.arg(1), logBase.arg(2));
             FS::move(logBase.arg(0), logBase.arg(1));
         }
@@ -491,9 +492,8 @@ void PrismUpdaterApp::run()
                 }
             }
             if (!found) {
-                showFatalErrorMessage(
-                    tr("No release for version!"),
-                    tr("Can not find a github release for specified version %1").arg(m_userSelectedVersion.toString()));
+                showFatalErrorMessage(tr("No release for version!"),
+                                      tr("Can not find a github release for specified version %1").arg(m_userSelectedVersion.toString()));
                 return;
             }
         } else if (m_selectUI) {
@@ -818,8 +818,9 @@ bool PrismUpdaterApp::askRetry(const QString& version, const QString& reason)
 
     QMessageBox box(QMessageBox::Warning, BuildConfig.LAUNCHER_DISPLAYNAME,
                     tr("The update to version %1 could not be completed.").arg(version));
-    box.setInformativeText(tr("You can try again or keep playing with the current version. The update will be tried again the next time "
-                              "you open the launcher."));
+    box.setInformativeText(
+        tr("You can try again or keep playing with the current version. The update will be tried again the next time "
+           "you open the launcher."));
     box.setDetailedText(reason);
     auto retry = box.addButton(tr("Retry"), QMessageBox::AcceptRole);
     auto play = box.addButton(tr("Play with the current version"), QMessageBox::RejectRole);
@@ -877,7 +878,8 @@ QFileInfo PrismUpdaterApp::downloadAsset(const GitHubReleaseAsset& asset, QStrin
         qDebug() << "verifying download against" << asset.digest;
         download->addValidator(new Net::ChecksumValidator(QCryptographicHash::Sha256, asset.digest.mid(7)));
     } else {
-        qWarning() << "GitHub did not provide a SHA-256 digest for" << asset.name << "(digest:" << asset.digest << "); only the size is checked";
+        qWarning() << "GitHub did not provide a SHA-256 digest for" << asset.name << "(digest:" << asset.digest
+                   << "); only the size is checked";
     }
 
     // Se espera a que termine con la ventana de progreso del actualizador visible
@@ -1317,9 +1319,8 @@ void PrismUpdaterApp::downloadReleasePage(const QString& api_url, int page)
     connect(download.get(), &Net::Download::failed, this, &PrismUpdaterApp::downloadError);
 
     m_current_task.reset(download);
-    connect(download.get(), &Net::Download::finished, this, [this]() {
-        qDebug() << "Download" << m_current_task->getUid().toString() << "finished";
-    });
+    connect(download.get(), &Net::Download::finished, this,
+            [this]() { qDebug() << "Download" << m_current_task->getUid().toString() << "finished"; });
 
     QCoreApplication::processEvents();
 
