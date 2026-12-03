@@ -1274,6 +1274,10 @@ qt_wrap_ui(PRISMUPDATER_UI
 ######## Windows resource files ########
 if(WIN32)
     set(LAUNCHER_RCS ${CMAKE_CURRENT_BINARY_DIR}/../${Launcher_Branding_WindowsRC})
+    # El .rc incluye el icono y el manifiesto por nombre; sin esto Ninja no recompila el recurso si solo cambian ellos
+    string(REGEX REPLACE "\\.rc$" ".manifest" Launcher_Branding_Manifest "${Launcher_Branding_WindowsRC}")
+    set_source_files_properties(${LAUNCHER_RCS} PROPERTIES OBJECT_DEPENDS
+        "${CMAKE_CURRENT_BINARY_DIR}/../${Launcher_Branding_ICO};${CMAKE_CURRENT_BINARY_DIR}/../${Launcher_Branding_Manifest}")
 endif()
 
 ######## Precompiled Headers ###########
