@@ -100,6 +100,26 @@ Revisa el registro del actualizador de Epoch Launcher en:
 para ver los detalles.</translation>
     </message>
     <message>
+      <source>No se pudieron mover los datos de FDZ Launcher</source>
+      <translation>No se pudieron mover los datos de FDZ Launcher</translation>
+    </message>
+    <message>
+      <source>%1 necesita mover tus datos de
+%2
+a
+%3
+pero no pudo hacerlo (%4).
+
+Cierra FDZ Launcher y Minecraft si están abiertos y vuelve a abrir %1.</source>
+      <translation>%1 necesita mover tus datos de
+%2
+a
+%3
+pero no pudo hacerlo (%4).
+
+Cierra FDZ Launcher y Minecraft si están abiertos y vuelve a abrir %1.</translation>
+    </message>
+    <message>
       <source>Fetch CurseForge Core API key?</source>
       <translation>¿Obtener la clave de API de CurseForge?</translation>
     </message>
