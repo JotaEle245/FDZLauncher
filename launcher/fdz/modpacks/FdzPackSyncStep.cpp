@@ -9,6 +9,7 @@
 
 #include "BuildConfig.h"
 #include "FileSystem.h"
+#include "HardwareInfo.h"
 #include "SysInfo.h"
 #include "fdz/modpacks/FdzInstanceCreationTask.h"
 #include "fdz/modpacks/FdzPackIndex.h"
@@ -71,6 +72,12 @@ void FdzPackSyncStep::onFinished()
             break;
     }
 
+    if (!m_task->keptByPlayer().isEmpty())
+        emit logLine(tr("No se actualizaron estos archivos porque los cambiaste (se dejó tu versión; bórralos para recibir la "
+                        "del modpack):\n  %1")
+                         .arg(m_task->keptByPlayer().join("\n  ")),
+                     MessageLevel::Launcher);
+
     for (const QString& error : m_task->worldErrors())
         emit logLine(tr("No se pudo instalar un mundo del modpack: %1\nSe vuelve a intentar la próxima vez que juegues.").arg(error),
                      MessageLevel::Warning);
@@ -91,7 +98,8 @@ void FdzPackSyncStep::onFinished()
                                  MessageLevel::Launcher);
                     break;
                 case FdzPack::ServersFileResult::Failed:
-                    emit logLine(tr("No se pudo agregar el servidor %1 a la lista de multijugador.").arg(server.name), MessageLevel::Warning);
+                    emit logLine(tr("No se pudo agregar el servidor %1 a la lista de multijugador.").arg(server.name),
+                                 MessageLevel::Warning);
                     break;
                 case FdzPack::ServersFileResult::Unchanged:
                     break;
@@ -126,13 +134,28 @@ void FdzPackSyncStep::applyToInstance(const FdzPack::PackMeta& meta)
     if (m_instance->getManagedPackVersionName() != meta.version)
         m_instance->setManagedPack("fdz", meta.id, meta.name, meta.version, meta.version);
 
-    // La RAM la puede haber cambiado el jugador: solo se sube si el pack subió su mínimo.
+    // RAM: mientras el jugador no elija la suya, se le pone la recomendada del pack (si la cambiaste, le llega).
+    // Si eligió la suya, se respeta; solo se sube si el pack subió su mínimo.
     auto* settings = m_instance->settings();
-    if (!settings->get("OverrideMemory").toBool()) {
-        const FdzPack::Memory memory = FdzPack::memoryForPack(meta.ramMinMb, SysInfo::defaultMaxJvmMem());
+    const int totalRam = static_cast<int>(HardwareInfo::totalRamMiB());
+    const bool overridden = settings->get("OverrideMemory").toBool();
+    // Instancias de antes de la recomendada no tienen la marca: se considera suya la RAM que no es la que daba el pack.
+    const int legacyMax = FdzPack::memoryForPack(meta.ramMinMb, SysInfo::defaultMaxJvmMem(), 0, totalRam).maxMb;
+    const bool playerChose =
+        overridden && FdzPack::ramIsPlayersChoice(settings->get("FdzRamElegida").toBool(), settings->get("MaxMemAlloc").toInt(),
+                                                  settings->get("FdzRamAplicada").toInt(), legacyMax);
+    if (playerChose)
+        settings->set("FdzRamElegida", true);  // queda registrado para no volver a deducirlo
+    if (!overridden || (!playerChose && meta.ramRecommendedMb > 0)) {
+        const FdzPack::Memory memory = FdzPack::memoryForPack(meta.ramMinMb, SysInfo::defaultMaxJvmMem(), meta.ramRecommendedMb, totalRam);
+        const int current = settings->get("MaxMemAlloc").toInt();
+        if (settings->get("OverrideMemory").toBool() && current != memory.maxMb)
+            emit logLine(tr("Se ajustó la RAM a %1 MB (antes %2 MB), la recomendada del modpack.").arg(memory.maxMb).arg(current),
+                         MessageLevel::Launcher);
         settings->set("OverrideMemory", true);
         settings->set("MinMemAlloc", memory.minMb);
         settings->set("MaxMemAlloc", memory.maxMb);
+        settings->set("FdzRamAplicada", memory.maxMb);
     } else {
         const int current = settings->get("MaxMemAlloc").toInt();
         const int wanted = FdzPack::maxMemoryAfterUpdate(current, meta.ramMinMb);
@@ -140,6 +163,8 @@ void FdzPackSyncStep::applyToInstance(const FdzPack::PackMeta& meta)
             emit logLine(tr("El modpack necesita al menos %1 MB de RAM; se subió el máximo de %2 MB.").arg(wanted).arg(current),
                          MessageLevel::Launcher);
             settings->set("MaxMemAlloc", wanted);
+            if (!playerChose)
+                settings->set("FdzRamAplicada", wanted);
         }
     }
 }

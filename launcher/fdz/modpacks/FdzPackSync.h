@@ -47,13 +47,19 @@ struct SyncPlan {
     QList<FileRecord> keep;      // ya están bien (con sus medidas al día)
     QList<FileRecord> download;  // faltan o cambiaron
     QStringList remove;          // rutas que el pack tenía y ya no tiene
+    QStringList keptByPlayer;    // el pack trae una versión nueva, pero el jugador cambió el archivo y se deja el suyo
 };
 
 /**
  * Compara lo que el pack quiere (`desired`) con la carpeta del juego y con lo que se instaló antes.
  *  - Un archivo "primera vez" (preserve) se baja solo si no existe; si existe se deja como está.
- *  - Los demás se dejan si sus medidas coinciden con las guardadas, o si su hash es el esperado; si no, se bajan.
- *  - Se borra solo lo que el estado anterior había instalado y el pack ya no lista (nunca un archivo "primera vez").
+ *  - Los forzados (mods y `force`, ver FileRecord::isForced) se dejan si sus medidas coinciden con las guardadas, o si
+ *    su hash es el esperado; si no, se bajan.
+ *  - Los demás (configs...) respetan al jugador: si el archivo sigue como lo instaló el launcher, se le pone la versión
+ *    nueva del pack; si el jugador lo cambió, se queda el suyo (y se anota en keptByPlayer si el pack traía otra).
+ *    Si lo borra, vuelve la versión del pack. Si nunca lo instaló el launcher, manda el pack.
+ *  - Se borra solo lo que el estado anterior había instalado y el pack ya no lista (nunca un archivo "primera vez" ni
+ *    una config que el jugador cambió).
  */
 SyncPlan planSync(const QList<FileRecord>& desired, const InstalledState& previous, const QString& gameRoot);
 
@@ -89,6 +95,8 @@ class FdzPackSyncTask : public Task {
      * instalado y el mundo se vuelve a intentar en el próximo arranque.
      */
     const QStringList& worldErrors() const { return m_worldErrors; }
+    /** Archivos con versión nueva en el pack que no se actualizaron porque el jugador los cambió. */
+    const QStringList& keptByPlayer() const { return m_keptByPlayer; }
     /** fdz.json de la versión instalada; vacío si no se pudo leer. */
     bool hasMeta() const { return m_hasMeta; }
     const FdzPack::PackMeta& meta() const { return m_meta; }
@@ -133,6 +141,7 @@ class FdzPackSyncTask : public Task {
     FdzPack::SyncPlan m_plan;
     FdzPack::WorldPlan m_worldPlan;
     QStringList m_worldErrors;
+    QStringList m_keptByPlayer;
 
     Outcome m_outcome = Outcome::None;
     QString m_warning;

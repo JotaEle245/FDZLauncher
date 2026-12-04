@@ -10,6 +10,7 @@
 #include <algorithm>
 
 #include "FileSystem.h"
+#include "HardwareInfo.h"
 #include "SysInfo.h"
 #include "fdz/modpacks/FdzServersDat.h"
 #include "minecraft/MinecraftInstance.h"
@@ -31,11 +32,17 @@ QString loaderComponentUid(const QString& loaderType)
     return QString();
 }
 
-Memory memoryForPack(int packMinMb, int defaultMaxMb)
+Memory memoryForPack(int packMinMb, int defaultMaxMb, int recommendedMb, int totalRamMb)
 {
     constexpr int kJvmMinMb = 512;
+    int base = defaultMaxMb;
+    if (recommendedMb > 0) {
+        base = recommendedMb;
+        if (totalRamMb > 0)
+            base = std::min(base, totalRamMb / 4 * 3);
+    }
     Memory memory;
-    memory.maxMb = std::max(packMinMb, defaultMaxMb);
+    memory.maxMb = std::max(packMinMb, base);
     memory.minMb = std::min(kJvmMinMb, memory.maxMb);
     return memory;
 }
@@ -43,6 +50,15 @@ Memory memoryForPack(int packMinMb, int defaultMaxMb)
 int maxMemoryAfterUpdate(int currentMaxMb, int packMinMb)
 {
     return std::max(currentMaxMb, packMinMb);
+}
+
+bool ramIsPlayersChoice(bool flagged, int currentMaxMb, int lastAppliedMb, int legacyMaxMb)
+{
+    if (flagged)
+        return true;
+    // Con registro de lo que puso el launcher: elegida si el valor ya no es ese.
+    // Sin registro (instancia de antes de existir la recomendada): elegida si no es la RAM que el pack le daba.
+    return currentMaxMb != (lastAppliedMb > 0 ? lastAppliedMb : legacyMaxMb);
 }
 
 int clampMemory(int requestedMb, int packMinMb, int totalRamMb)
@@ -110,10 +126,12 @@ void FdzInstanceCreationTask::onSynced()
     instance->setName(meta.name);
     instance->setManagedPack("fdz", meta.id, meta.name, meta.version, meta.version);
 
-    const FdzPack::Memory memory = FdzPack::memoryForPack(meta.ramMinMb, SysInfo::defaultMaxJvmMem());
+    const FdzPack::Memory memory = FdzPack::memoryForPack(meta.ramMinMb, SysInfo::defaultMaxJvmMem(), meta.ramRecommendedMb,
+                                                          static_cast<int>(HardwareInfo::totalRamMiB()));
     instance->settings()->set("OverrideMemory", true);
     instance->settings()->set("MinMemAlloc", memory.minMb);
     instance->settings()->set("MaxMemAlloc", memory.maxMb);
+    instance->settings()->set("FdzRamAplicada", memory.maxMb);
 
     instance->saveNow();
 

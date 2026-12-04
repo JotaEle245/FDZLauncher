@@ -96,17 +96,31 @@ packs/<id>/
   ] }
 ```
 
-`packs/keo-1211/fdz.json`. Tú editas `nombre`, `descripcion`, `icono`, `ram-minima-mb`, `mundos.politica`, `servidor`, `primera-vez`, `excluir`, `incluir` y `oculto`; el comando pone `version`, `minecraft`, `loader`, `notas`, `actualizado`, `mundos.archivos`, `servidor.direcciones-anteriores` y `codigo-hash`:
+`packs/keo-1211/fdz.json`. Tú editas `nombre`, `descripcion`, `icono`, `ram-minima-mb`, `ram-recomendada-mb`, `mundos.politica`, `servidor`, `primera-vez`, `forzar`, `excluir`, `incluir` y `oculto`; el comando pone `version`, `minecraft`, `loader`, `notas`, `actualizado`, `mundos.archivos`, `servidor.direcciones-anteriores` y `codigo-hash`:
 
 ```json
 { "formato": 1, "id": "keo-1211", "nombre": "KEO",
   "descripcion": "Aventura con Create y magia.", "icono": "icon.png",
-  "ram-minima-mb": 6144,
+  "ram-minima-mb": 6144, "ram-recomendada-mb": 8192,
   "servidor": { "nombre": "Servidor KEO", "direccion": "play.ejemplo.com" },
   "mundos": { "politica": "primera-vez" },
   "primera-vez": ["options.txt", "config/xaero/**"],
+  "forzar": ["kubejs/**"],
   "excluir": [], "incluir": [], "oculto": false }
 ```
+
+**Archivos del pack en el PC del jugador.** Hay tres tipos:
+
+- **Normales** (configs, `defaultconfigs`, `kubejs`...): si el jugador no tocó el archivo, le llega tu versión nueva al
+  actualizar. Si lo cambió, se queda el suyo y el log del juego lo dice. Si lo borra, vuelve el del pack.
+- **`forzar`** y todo lo de `mods/`: siempre quedan como en el pack, aunque el jugador los cambie (en el índice:
+  `force = true`). Úsalo para lo que tiene que coincidir con el servidor.
+- **`primera-vez`**: se instala una sola vez y después es del jugador (no se actualiza nunca).
+
+**RAM.** `ram-recomendada-mb` es la que se le pone a quien no eligió la suya, y le llega cada vez que la cambias (hay
+que publicar una versión nueva, como todo lo de `fdz.json`). No pasa del 75% de la RAM del PC. Si el jugador elige su
+RAM en la ventanita del launcher, se respeta; con **Usar la recomendada** vuelve a la del pack. `ram-minima-mb` es el
+piso: nunca se usa menos.
 
 `packs/keo-1211/news.json`:
 
@@ -242,5 +256,8 @@ Si no se pasa `--notas`, el comando pregunta "Novedades de esta versión (línea
 - [ ] El mundo "primera vez".
 - [ ] La noticia en el pie de la ficha.
 - [ ] Que la instancia no se pueda editar, salvo la RAM.
+- [ ] Cambiar una config en el PC del jugador, publicar otra versión de esa config y ver que se queda la del jugador
+      (y que otra config que no tocó sí se actualiza).
+- [ ] Cambiar `ram-recomendada-mb`, publicar y ver que la RAM cambia; elegir otra en la ventanita y ver que ya no.
 
 Cuando todo funcione: PR `cambio/modpacks` → `fdz`.

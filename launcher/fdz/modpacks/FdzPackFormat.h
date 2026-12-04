@@ -7,7 +7,8 @@
  *
  *    pack.toml       nombre, versión del pack y dónde está index.toml (con su hash)
  *    index.toml      lista de archivos con su hash; `metafile = true` marca un .pw.toml de mod;
- *                    `preserve = true` marca los que se instalan solo la primera vez
+ *                    `preserve = true` marca los que se instalan solo la primera vez;
+ *                    `force = true` los que siempre quedan como en el pack, aunque el jugador los cambie
  *    <mod>.pw.toml   un mod: nombre de archivo, lado (client/server/both) y URL + hash de descarga
  *    fdz.json        datos propios de FDZ: nombre, descripción, versión de Minecraft y loader, RAM...
  *
@@ -63,6 +64,7 @@ struct IndexEntry {
     Hash hash;
     bool metafile = false;  // true: es un .pw.toml que describe un mod
     bool preserve = false;  // true: solo se instala si todavía no existe
+    bool force = false;     // true: siempre queda como en el pack, aunque el jugador lo haya cambiado
 };
 
 /** index.toml */
@@ -125,7 +127,8 @@ struct PackMeta {
     QString minecraft;
     QString loaderType;  // neoforge, forge, fabric o quilt
     QString loaderVersion;
-    int ramMinMb = 0;  // mínimo de RAM para este pack (0 = sin mínimo)
+    int ramMinMb = 0;          // mínimo de RAM para este pack (0 = sin mínimo)
+    int ramRecommendedMb = 0;  // RAM que se pone a quien no eligió la suya (0 = la que usaría el launcher)
     ServerInfo server;  // vacío si el pack no tiene servidor
     WorldPolicy worldPolicy = WorldPolicy::FirstTime;
     QList<WorldFile> worlds;  // vacío si el pack no trae mundo

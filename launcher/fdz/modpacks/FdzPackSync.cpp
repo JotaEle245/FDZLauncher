@@ -32,6 +32,11 @@ QString lowerKey(const QString& path)
     return path.toLower();
 }
 
+bool sameHash(const Hash& a, const Hash& b)
+{
+    return a.algorithm == b.algorithm && a.bytes == b.bytes;
+}
+
 }  // namespace
 
 bool isProtectedPath(const QString& path)
@@ -76,6 +81,7 @@ SyncPlan planSync(const QList<FileRecord>& desired, const InstalledState& previo
             continue;
         }
         if (!exists) {
+            // Falta (o el jugador lo borró): vuelve la versión del pack.
             plan.download.append(want);
             continue;
         }
@@ -86,17 +92,56 @@ SyncPlan planSync(const QList<FileRecord>& desired, const InstalledState& previo
         FileRecord record = want;
         record.size = size;
         record.modified = modified;
+        record.playerModified = false;
 
-        // Mismo archivo que se instaló antes, sin tocar desde entonces: no hace falta calcular su hash.
-        if (old && !old->preserve && old->hash.algorithm == want.hash.algorithm && old->hash.bytes == want.hash.bytes &&
-            old->size == size && old->modified == modified) {
-            plan.keep.append(record);
+        // Nadie tocó el archivo desde la última sincronización: no hace falta calcular su hash.
+        const bool untouched = old && !old->preserve && old->size == size && old->modified == modified;
+
+        if (want.isForced()) {
+            if (untouched && !old->playerModified && sameHash(old->hash, want.hash))
+                plan.keep.append(record);
+            else if (hashFile(local, want.hash.algorithm) == want.hash.bytes)
+                plan.keep.append(record);
+            else
+                plan.download.append(want);
             continue;
         }
-        if (hashFile(local, want.hash.algorithm) == want.hash.bytes)
+
+        // Archivo que respeta los cambios del jugador (configs...). Sin una instalación anterior no hay con qué
+        // comparar (el archivo lo generó un mod o venía de antes): manda el pack.
+        if (!old || old->preserve) {
+            if (hashFile(local, want.hash.algorithm) == want.hash.bytes)
+                plan.keep.append(record);
+            else
+                plan.download.append(want);
+            continue;
+        }
+
+        const bool packChanged = !sameHash(old->hash, want.hash);
+        bool playerChanged;
+        if (untouched) {
+            playerChanged = old->playerModified;
+        } else {
+            const QByteArray localHash = hashFile(local, want.hash.algorithm);
+            if (localHash == want.hash.bytes) {
+                plan.keep.append(record);  // ya es la versión del pack
+                continue;
+            }
+            const QByteArray localOld = old->hash.algorithm == want.hash.algorithm ? localHash : hashFile(local, old->hash.algorithm);
+            // Igual a lo que el pack había instalado: el jugador no lo cambió.
+            playerChanged = localOld != old->hash.bytes;
+        }
+
+        if (playerChanged) {
+            record.playerModified = true;
             plan.keep.append(record);
-        else
+            if (packChanged)
+                plan.keptByPlayer.append(want.path);
+        } else if (packChanged) {
             plan.download.append(want);
+        } else {
+            plan.keep.append(record);
+        }
     }
 
     for (const FileRecord& old : previous.files) {
@@ -104,6 +149,16 @@ SyncPlan planSync(const QList<FileRecord>& desired, const InstalledState& previo
             continue;
         if (!isSafeRelativePath(old.path) || isProtectedPath(old.path))
             continue;
+        if (!old.isForced()) {
+            // Una config que el jugador cambió se queda aunque el pack ya no la tenga.
+            if (old.playerModified)
+                continue;
+            const QString local = root.absoluteFilePath(old.path);
+            const QFileInfo info(local);
+            if (info.isFile() && (info.size() != old.size || info.lastModified().toMSecsSinceEpoch() != old.modified) &&
+                hashFile(local, old.hash.algorithm) != old.hash.bytes)
+                continue;
+        }
         plan.remove.append(old.path);
     }
     return plan;
@@ -239,6 +294,7 @@ void FdzPackSyncTask::onIndex(const QByteArray& data)
         record.url.setQuery("v=" + entry.hash.hex().left(16));
         record.hash = entry.hash;
         record.preserve = entry.preserve;
+        record.force = entry.force;
         m_desired.append(record);
     }
     fetchMetafiles();
@@ -371,6 +427,7 @@ void FdzPackSyncTask::startPlan()
 {
     setStatus(tr("Comprobando los archivos del modpack..."));
     m_plan = planSync(m_desired, m_hasPrevious ? m_previous : InstalledState(), m_gameRoot);
+    m_keptByPlayer = m_plan.keptByPlayer;
     m_worldPlan = m_hasMeta ? planWorlds(m_meta, m_hasPrevious ? m_previous.worlds : QMap<QString, QString>(), m_gameRoot) : WorldPlan();
 
     if (m_plan.download.isEmpty() && m_worldPlan.actions.isEmpty()) {
