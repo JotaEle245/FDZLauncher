@@ -32,6 +32,11 @@ QString lowerKey(const QString& path)
     return path.toLower();
 }
 
+bool sameHash(const Hash& a, const Hash& b)
+{
+    return a.algorithm == b.algorithm && a.bytes == b.bytes;
+}
+
 }  // namespace
 
 bool isProtectedPath(const QString& path)
@@ -52,11 +57,6 @@ QByteArray hashFile(const QString& filename, QCryptographicHash::Algorithm algor
     if (!hash.addData(&file))
         return QByteArray();
     return hash.result();
-}
-
-static bool sameHash(const Hash& a, const Hash& b)
-{
-    return a.algorithm == b.algorithm && a.bytes == b.bytes;
 }
 
 SyncPlan planSync(const QList<FileRecord>& desired, const InstalledState& previous, const QString& gameRoot)
