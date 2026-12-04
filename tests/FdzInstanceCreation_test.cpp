@@ -60,10 +60,24 @@ class FdzInstanceCreationTest : public QObject {
         QCOMPARE(FdzPack::maxMemoryAfterUpdate(4096, 0), 4096);       // el pack no pide nada
     }
 
+    void ramChoiceIsDetectedAndMigrated()
+    {
+        // Marcada como elegida: siempre del jugador.
+        QVERIFY(FdzPack::ramIsPlayersChoice(true, 8192, 8192, 4096));
+        // Con registro: sigue siendo lo que puso el launcher -> no es del jugador; si cambió, sí.
+        QVERIFY(!FdzPack::ramIsPlayersChoice(false, 8192, 8192, 4096));
+        QVERIFY(FdzPack::ramIsPlayersChoice(false, 6144, 8192, 4096));
+        // Instancia anterior a la recomendada (sin registro): la RAM que daba el pack no es del jugador...
+        QVERIFY(!FdzPack::ramIsPlayersChoice(false, 4096, 0, 4096));
+        // ...pero una RAM distinta, elegida a mano en su momento, se respeta.
+        QVERIFY(FdzPack::ramIsPlayersChoice(false, 12288, 0, 4096));
+        QVERIFY(FdzPack::ramIsPlayersChoice(false, 2048, 0, 4096));
+    }
+
     void playerChoiceStaysBetweenPackMinimumAndPcRam()
     {
-        QCOMPARE(FdzPack::clampMemory(8192, 6144, 16384), 8192);   // dentro del rango
-        QCOMPARE(FdzPack::clampMemory(2048, 6144, 16384), 6144);   // no baja del mínimo del pack
+        QCOMPARE(FdzPack::clampMemory(8192, 6144, 16384), 8192);    // dentro del rango
+        QCOMPARE(FdzPack::clampMemory(2048, 6144, 16384), 6144);    // no baja del mínimo del pack
         QCOMPARE(FdzPack::clampMemory(32768, 6144, 16384), 16384);  // no pasa de la RAM del PC
         // un PC con menos RAM que el mínimo del pack: manda el mínimo del pack
         QCOMPARE(FdzPack::clampMemory(4096, 6144, 4096), 6144);

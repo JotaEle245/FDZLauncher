@@ -52,6 +52,15 @@ int maxMemoryAfterUpdate(int currentMaxMb, int packMinMb)
     return std::max(currentMaxMb, packMinMb);
 }
 
+bool ramIsPlayersChoice(bool flagged, int currentMaxMb, int lastAppliedMb, int legacyMaxMb)
+{
+    if (flagged)
+        return true;
+    // Con registro de lo que puso el launcher: elegida si el valor ya no es ese.
+    // Sin registro (instancia de antes de existir la recomendada): elegida si no es la RAM que el pack le daba.
+    return currentMaxMb != (lastAppliedMb > 0 ? lastAppliedMb : legacyMaxMb);
+}
+
 int clampMemory(int requestedMb, int packMinMb, int totalRamMb)
 {
     const int low = std::max(packMinMb, 0);
@@ -122,6 +131,7 @@ void FdzInstanceCreationTask::onSynced()
     instance->settings()->set("OverrideMemory", true);
     instance->settings()->set("MinMemAlloc", memory.minMb);
     instance->settings()->set("MaxMemAlloc", memory.maxMb);
+    instance->settings()->set("FdzRamAplicada", memory.maxMb);
 
     instance->saveNow();
 

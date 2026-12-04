@@ -45,8 +45,9 @@ FdzMemoryDialog::FdzMemoryDialog(BaseInstance* instance, QWidget* parent) : QDia
 
     auto* layout = new QVBoxLayout(this);
 
-    QString text = tr("Cuánta memoria (RAM) puede usar el juego. Más memoria no siempre es mejor: si le das casi toda la de tu PC, "
-                      "el resto del sistema se queda corto.");
+    QString text =
+        tr("Cuánta memoria (RAM) puede usar el juego. Más memoria no siempre es mejor: si le das casi toda la de tu PC, "
+           "el resto del sistema se queda corto.");
     if (packMin > 0)
         text += "\n\n" + tr("Este modpack necesita al menos %1 MB.").arg(packMin);
     if (m_recommendedMb > 0)
@@ -96,13 +97,14 @@ void FdzMemoryDialog::save()
 
 void FdzMemoryDialog::useRecommended()
 {
-    const FdzPack::Memory memory = FdzPack::memoryForPack(m_packMinMb, SysInfo::defaultMaxJvmMem(), m_recommendedMb,
-                                                          static_cast<int>(HardwareInfo::totalRamMiB()));
+    const FdzPack::Memory memory =
+        FdzPack::memoryForPack(m_packMinMb, SysInfo::defaultMaxJvmMem(), m_recommendedMb, static_cast<int>(HardwareInfo::totalRamMiB()));
     auto* settings = m_instance->settings();
     settings->set("FdzRamElegida", false);
     settings->set("OverrideMemory", true);
     settings->set("MinMemAlloc", memory.minMb);
     settings->set("MaxMemAlloc", memory.maxMb);
+    settings->set("FdzRamAplicada", memory.maxMb);
 }
 
 void FdzMemoryDialog::edit(BaseInstance* instance, QWidget* parent)

@@ -43,6 +43,14 @@ Memory memoryForPack(int packMinMb, int defaultMaxMb, int recommendedMb = 0, int
 int maxMemoryAfterUpdate(int currentMaxMb, int packMinMb);
 
 /**
+ * Si la RAM de una instancia con la memoria personalizada es del jugador (y la recomendada del pack no debe pisarla).
+ * `flagged`: marcada como elegida en FdzMemoryDialog. `lastAppliedMb`: último máximo que puso el launcher
+ * ("FdzRamAplicada", 0 si nunca se registró, como en instancias anteriores a la recomendada). `legacyMaxMb`: la RAM
+ * que el pack le daba antes de la recomendada; solo se usa cuando no hay registro.
+ */
+bool ramIsPlayersChoice(bool flagged, int currentMaxMb, int lastAppliedMb, int legacyMaxMb);
+
+/**
  * RAM máxima que el jugador puede elegir: entre el mínimo del pack y la RAM del PC (si no se conoce, sin
  * tope). Si el PC tiene menos que el mínimo del pack, manda el mínimo.
  */
