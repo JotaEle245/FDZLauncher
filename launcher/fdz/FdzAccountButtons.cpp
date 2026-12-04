@@ -19,7 +19,7 @@ QString microsoftName()
 
 QString fdzName()
 {
-    return QCoreApplication::translate("FdzAccountButtons", "Cuenta FDZ");
+    return QCoreApplication::translate("FdzAccountButtons", "Cuenta Epoch");
 }
 
 QString offlineName()

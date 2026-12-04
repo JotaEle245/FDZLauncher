@@ -53,7 +53,7 @@ Updating from version %3 to %4
 Target install path: %5
 Data Path: %6
 This likely means that a update attempt failed. Please ensure your installation is in working order before proceeding.
-Check the FDZ Launcher updater log at: 
+Check the Epoch Launcher updater log at: 
 %7
 for details on the last update attempt.
 
@@ -65,7 +65,7 @@ Actualizando de la versión %3 a la %4
 Ruta de instalación de destino: %5
 Ruta de datos: %6
 Esto probablemente significa que falló un intento de actualización. Asegúrate de que tu instalación funciona antes de continuar.
-Revisa el registro del actualizador de FDZ Launcher en: 
+Revisa el registro del actualizador de Epoch Launcher en: 
 %7
 para ver los detalles del último intento.
 
@@ -75,13 +75,13 @@ Para borrar este bloqueo y continuar, elige "Ignorar" abajo.</translation>
       <source>An update attempt failed
 
 Please ensure your installation is in working order before proceeding.
-Check the FDZ Launcher updater log at: 
+Check the Epoch Launcher updater log at: 
 %1
 for details on the last update attempt.</source>
       <translation>Falló un intento de actualización
 
 Asegúrate de que tu instalación funciona antes de continuar.
-Revisa el registro del actualizador de FDZ Launcher en: 
+Revisa el registro del actualizador de Epoch Launcher en: 
 %1
 para ver los detalles del último intento.</translation>
     </message>
@@ -89,15 +89,35 @@ para ver los detalles del último intento.</translation>
       <source>Update succeeded
 
 You are now running %1 .
-Check the FDZ Launcher updater log at: 
+Check the Epoch Launcher updater log at: 
 %2
 for details.</source>
       <translation>Actualización completada
 
 Ahora usas %1 .
-Revisa el registro del actualizador de FDZ Launcher en: 
+Revisa el registro del actualizador de Epoch Launcher en: 
 %2
 para ver los detalles.</translation>
+    </message>
+    <message>
+      <source>No se pudieron mover los datos de FDZ Launcher</source>
+      <translation>No se pudieron mover los datos de FDZ Launcher</translation>
+    </message>
+    <message>
+      <source>%1 necesita mover tus datos de
+%2
+a
+%3
+pero no pudo hacerlo (%4).
+
+Cierra FDZ Launcher y Minecraft si están abiertos y vuelve a abrir %1.</source>
+      <translation>%1 necesita mover tus datos de
+%2
+a
+%3
+pero no pudo hacerlo (%4).
+
+Cierra FDZ Launcher y Minecraft si están abiertos y vuelve a abrir %1.</translation>
     </message>
     <message>
       <source>Fetch CurseForge Core API key?</source>
@@ -108,8 +128,8 @@ para ver los detalles.</translation>
       <translation>¿Quieres obtener ahora la clave de API de la app oficial de CurseForge?</translation>
     </message>
     <message>
-      <source>Using the official CurseForge app's API key may break CurseForge's terms of service but should allow FDZ Launcher to download all mods in a modpack without you needing to download any of them manually.</source>
-      <translation>Usar la clave de API de la app oficial de CurseForge puede infringir los términos de servicio de CurseForge, pero permite que FDZ Launcher descargue todos los mods de un modpack sin que tengas que descargarlos a mano.</translation>
+      <source>Using the official CurseForge app's API key may break CurseForge's terms of service but should allow Epoch Launcher to download all mods in a modpack without you needing to download any of them manually.</source>
+      <translation>Usar la clave de API de la app oficial de CurseForge puede infringir los términos de servicio de CurseForge, pero permite que Epoch Launcher descargue todos los mods de un modpack sin que tengas que descargarlos a mano.</translation>
     </message>
   </context>
   <context>
@@ -179,6 +199,31 @@ para ver los detalles.</translation>
     </message>
   </context>
   <context>
+    <name>FdzAccountButtons</name>
+    <message>
+      <source>Cuenta Epoch</source>
+      <translation>Cuenta Epoch</translation>
+    </message>
+  </context>
+  <context>
+    <name>FdzAccountLoginDialog</name>
+    <message>
+      <source>Cuenta Epoch</source>
+      <translation>Cuenta Epoch</translation>
+    </message>
+  </context>
+  <context>
+    <name>FdzMemoryUnits</name>
+    <message>
+      <source>GB</source>
+      <translation>GB</translation>
+    </message>
+    <message>
+      <source>MB</source>
+      <translation>MB</translation>
+    </message>
+  </context>
+  <context>
     <name>GetAuthlibInjectorApiLocation</name>
     <message>
       <source>Getting authlib-injector server details</source>
@@ -218,12 +263,34 @@ para ver los detalles.</translation>
   <context>
     <name>JavaWizardPage</name>
     <message>
-      <source>Please select how much memory to allocate to instances and if FDZ Launcher should manage Java automatically or manually.</source>
-      <translation>Elige cuánta memoria asignar a las instancias y si FDZ Launcher debe gestionar Java de forma automática o manual.</translation>
+      <source>Please select how much memory to allocate to instances and if Epoch Launcher should manage Java automatically or manually.</source>
+      <translation>Elige cuánta memoria asignar a las instancias y si Epoch Launcher debe gestionar Java de forma automática o manual.</translation>
+    </message>
+  </context>
+  <context>
+    <name>JavaSettingsWidget</name>
+    <message>
+      <source>Memor&amp;y</source>
+      <translation>Memoria RAM</translation>
+    </message>
+  </context>
+  <context>
+    <name>JavaWizardWidget</name>
+    <message>
+      <source>Memory</source>
+      <translation>Memoria RAM</translation>
     </message>
   </context>
   <context>
     <name>LaunchController</name>
+    <message>
+        <source>No Accounts</source>
+        <translation>Sin cuentas</translation>
+    </message>
+    <message>
+        <source>To play, you need at least one account. Would you like to open the account manager to add one now?</source>
+        <translation>Para jugar necesitas al menos una cuenta. ¿Quieres abrir el administrador de cuentas para añadir una ahora?</translation>
+    </message>
     <message>
       <source>Skip</source>
       <translation>Omitir</translation>
@@ -460,6 +527,14 @@ Si no estás seguro de cuál elegir, se recomienda authlib-injector.</translatio
   </context>
   <context>
     <name>QObject</name>
+    <message>
+      <source>Epoch (morado y negro)</source>
+      <translation>Epoch (morado y negro)</translation>
+    </message>
+    <message>
+      <source>An auto-updater for Epoch Launcher</source>
+      <translation>Un actualizador automático para Epoch Launcher</translation>
+    </message>
     <message numerus="yes">
       <source>The following instance(s) might reference files in this instance:
 
@@ -691,8 +766,8 @@ Motivo: %1.</translation>
   <context>
     <name>PrismUpdaterApp</name>
     <message>
-      <source>Actions outside of checking if an update is available are not supported when running the flatpak version of FDZ Launcher.</source>
-      <translation>Las acciones distintas de comprobar si hay una actualización no están disponibles en la versión flatpak de FDZ Launcher.</translation>
+      <source>Actions outside of checking if an update is available are not supported when running the flatpak version of Epoch Launcher.</source>
+      <translation>Las acciones distintas de comprobar si hay una actualización no están disponibles en la versión flatpak de Epoch Launcher.</translation>
     </message>
     <message>
       <source>Can not find a github release for specified version %1</source>

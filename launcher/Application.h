@@ -56,7 +56,6 @@ class LocalPeer;
 class InstanceWindow;
 class MainWindow;
 class ViewLogWindow;
-class SetupWizard;
 class GenericPageProvider;
 class QFile;
 class HttpMetaCache;
@@ -228,11 +227,9 @@ class Application : public QApplication {
     void on_windowClose();
     void messageReceived(const QByteArray& message);
     void controllerFinished();
-    void setupWizardFinished(int status);
 
    private:
     bool handleDataMigration(const QString& currentData, const QString& oldData, const QString& name, const QString& configFile) const;
-    bool createSetupWizard();
     void performMainStartupAction();
 
     // sets the fatal error message and m_status to Failed.
@@ -301,8 +298,6 @@ class Application : public QApplication {
 
     // peer launcher instance connector - used to implement single instance launcher and signalling
     LocalPeer* m_peerInstance = nullptr;
-
-    SetupWizard* m_setupWizard = nullptr;
 
    public:
     QString m_detectedGLFWPath;

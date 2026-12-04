@@ -13,7 +13,7 @@
 #include <QDialog>
 
 class BaseInstance;
-class QSpinBox;
+class FdzMemoryInput;
 
 class FdzMemoryDialog : public QDialog {
     Q_OBJECT
@@ -28,7 +28,7 @@ class FdzMemoryDialog : public QDialog {
     void useRecommended();
 
     BaseInstance* m_instance;
-    QSpinBox* m_maxMemory = nullptr;
+    FdzMemoryInput* m_maxMemory = nullptr;
     int m_initialMb = 0;
     int m_storedMb = 0;  // el valor guardado antes de abrir (puede estar fuera de rango)
     int m_packMinMb = 0;

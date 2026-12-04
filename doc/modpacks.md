@@ -1,4 +1,4 @@
-# FDZ Launcher: modpacks
+# Epoch Launcher: modpacks
 
 Actualizado: 2026-11-30
 
@@ -231,7 +231,7 @@ Si no se pasa `--notas`, el comando pregunta "Novedades de esta versión (línea
 
 - Usa el sitio real, así que el pack tiene que estar publicado.
 - Para probar sin que lo vean los jugadores: publicar el primer pack con `--ocultar` y verlo con Ctrl+Shift+A o con su código. Cuando funcione, quitarle lo oculto y publicar la versión siguiente.
-- La build local y el launcher instalado comparten datos en `%APPDATA%\FDZLauncher` (las mismas instancias).
+- La build local y el launcher instalado comparten datos en `%APPDATA%\EpochLauncher` (las mismas instancias).
 
 ### Con el artifact del PR
 
@@ -240,7 +240,7 @@ Si no se pasa `--notas`, el comando pregunta "Novedades de esta versión (línea
 
 ### Qué revisar
 
-- **Log del launcher:** Ayuda → Ver log del launcher, o `logs\FDZLauncher-0.log` en la carpeta de datos. Buscar:
+- **Log del launcher:** Ayuda → Ver log del launcher, o `logs\EpochLauncher-0.log` en la carpeta de datos. Buscar:
   - "Modpack <id> : no se pudo sincronizar: …"
   - errores de `index.json` o `fdz.json`
   - "No se pudo borrar un archivo que el modpack ya no tiene"
