@@ -64,11 +64,17 @@ FdzMemoryDialog::FdzMemoryDialog(BaseInstance* instance, QWidget* parent) : QDia
     m_maxMemory->setSuffix(" MB");
     m_maxMemory->setValue(FdzPack::clampMemory(current, packMin, totalRam));
     m_initialMb = m_maxMemory->value();
+    m_storedMb = current;
     layout->addWidget(m_maxMemory);
 
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
     auto* recommended = buttons->addButton(tr("Usar la recomendada"), QDialogButtonBox::ResetRole);
-    recommended->setToolTip(tr("Vuelve a la RAM del modpack: si el modpack la cambia, se te actualiza sola."));
+    if (m_recommendedMb > 0) {
+        recommended->setToolTip(tr("Vuelve a la RAM del modpack: si el modpack la cambia, se te actualiza sola."));
+    } else {
+        recommended->setEnabled(false);
+        recommended->setToolTip(tr("Este modpack no define una RAM recomendada."));
+    }
     connect(recommended, &QPushButton::clicked, this, [this] {
         useRecommended();
         accept();
@@ -84,11 +90,20 @@ FdzMemoryDialog::FdzMemoryDialog(BaseInstance* instance, QWidget* parent) : QDia
 void FdzMemoryDialog::save()
 {
     const int max = m_maxMemory->value();
-    if (max == m_initialMb)
+    auto* settings = m_instance->settings();
+    if (max == m_initialMb) {
+        if (max != m_storedMb) {
+            // El valor guardado estaba fuera de rango: se guarda el ajustado, sin contarlo como elección.
+            const bool wasApplied = settings->get("FdzRamAplicada").toInt() == m_storedMb;
+            settings->set("MaxMemAlloc", max);
+            settings->set("MinMemAlloc", std::min(settings->get("MinMemAlloc").toInt(), max));
+            if (wasApplied)
+                settings->set("FdzRamAplicada", max);
+        }
         return;  // aceptar sin cambiar nada no cuenta como elegir la RAM
+    }
 
     // Desde ahora la RAM es del jugador: la recomendada del pack ya no se le aplica.
-    auto* settings = m_instance->settings();
     settings->set("FdzRamElegida", true);
     settings->set("OverrideMemory", true);
     settings->set("MaxMemAlloc", max);

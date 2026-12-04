@@ -30,6 +30,7 @@ class FdzMemoryDialog : public QDialog {
     BaseInstance* m_instance;
     QSpinBox* m_maxMemory = nullptr;
     int m_initialMb = 0;
+    int m_storedMb = 0;  // el valor guardado antes de abrir (puede estar fuera de rango)
     int m_packMinMb = 0;
     int m_recommendedMb = 0;
 };
