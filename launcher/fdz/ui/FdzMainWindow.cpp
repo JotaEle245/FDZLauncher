@@ -671,7 +671,7 @@ void FdzMainWindow::buildDrawer()
     // Los modpacks de FDZ son cerrados: en vez de Editar, Exportar y Copiar solo se ofrece ajustar la memoria
     // (ver updateInstanceMenu).
     m_editAction = instanceMenu->addAction(tr("Editar"), this, &FdzMainWindow::editSelected);
-    m_memoryAction = instanceMenu->addAction(tr("Memoria…"), this, &FdzMainWindow::editSelected);
+    m_memoryAction = instanceMenu->addAction(tr("Memoria RAM…"), this, &FdzMainWindow::editSelected);
     instanceMenu->addAction(tr("Abrir carpeta"), this, &FdzMainWindow::openSelectedFolder);
     m_exportAction = instanceMenu->addAction(tr("Exportar"), this, &FdzMainWindow::exportSelected);
     m_copyAction = instanceMenu->addAction(tr("Copiar"), this, &FdzMainWindow::copySelected);

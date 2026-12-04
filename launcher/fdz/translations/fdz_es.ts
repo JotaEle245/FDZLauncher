@@ -213,6 +213,17 @@ Cierra FDZ Launcher y Minecraft si están abiertos y vuelve a abrir %1.</transla
     </message>
   </context>
   <context>
+    <name>FdzMemoryUnits</name>
+    <message>
+      <source>GB</source>
+      <translation>GB</translation>
+    </message>
+    <message>
+      <source>MB</source>
+      <translation>MB</translation>
+    </message>
+  </context>
+  <context>
     <name>GetAuthlibInjectorApiLocation</name>
     <message>
       <source>Getting authlib-injector server details</source>
@@ -257,7 +268,29 @@ Cierra FDZ Launcher y Minecraft si están abiertos y vuelve a abrir %1.</transla
     </message>
   </context>
   <context>
+    <name>JavaSettingsWidget</name>
+    <message>
+      <source>Memor&amp;y</source>
+      <translation>Memoria RAM</translation>
+    </message>
+  </context>
+  <context>
+    <name>JavaWizardWidget</name>
+    <message>
+      <source>Memory</source>
+      <translation>Memoria RAM</translation>
+    </message>
+  </context>
+  <context>
     <name>LaunchController</name>
+    <message>
+        <source>No Accounts</source>
+        <translation>Sin cuentas</translation>
+    </message>
+    <message>
+        <source>To play, you need at least one account. Would you like to open the account manager to add one now?</source>
+        <translation>Para jugar necesitas al menos una cuenta. ¿Quieres abrir el administrador de cuentas para añadir una ahora?</translation>
+    </message>
     <message>
       <source>Skip</source>
       <translation>Omitir</translation>

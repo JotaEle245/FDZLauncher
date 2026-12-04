@@ -7,7 +7,6 @@
 
 #include <QDialogButtonBox>
 #include <QLabel>
-#include <QSpinBox>
 #include <QVBoxLayout>
 #include <algorithm>
 
@@ -16,6 +15,7 @@
 #include "HardwareInfo.h"
 #include "fdz/modpacks/FdzInstanceCreationTask.h"
 #include "fdz/modpacks/FdzPackState.h"
+#include "fdz/ui/FdzMemoryInput.h"
 #include "settings/SettingsObject.h"
 
 namespace {
@@ -32,7 +32,7 @@ int packMinimumMb(BaseInstance* instance)
 
 FdzMemoryDialog::FdzMemoryDialog(BaseInstance* instance, QWidget* parent) : QDialog(parent), m_instance(instance)
 {
-    setWindowTitle(tr("Memoria de %1").arg(instance->name()));
+    setWindowTitle(tr("Memoria RAM de %1").arg(instance->name()));
 
     const int packMin = packMinimumMb(instance);
     const int totalRam = static_cast<int>(HardwareInfo::totalRamMiB());
@@ -44,17 +44,16 @@ FdzMemoryDialog::FdzMemoryDialog(BaseInstance* instance, QWidget* parent) : QDia
     QString text = tr("Cuánta memoria (RAM) puede usar el juego. Más memoria no siempre es mejor: si le das casi toda la de tu PC, "
                       "el resto del sistema se queda corto.");
     if (packMin > 0)
-        text += "\n\n" + tr("Este modpack necesita al menos %1 MB.").arg(packMin);
+        text += "\n\n" + tr("Este modpack necesita al menos %1.").arg(FdzMemoryUnits::format(packMin));
     if (totalRam > 0)
-        text += "\n" + tr("Tu PC tiene %1 MB.").arg(totalRam);
+        text += "\n" + tr("Tu PC tiene %1.").arg(FdzMemoryUnits::format(totalRam));
     auto* label = new QLabel(text, this);
     label->setWordWrap(true);
     layout->addWidget(label);
 
-    m_maxMemory = new QSpinBox(this);
+    m_maxMemory = new FdzMemoryInput(this);
     m_maxMemory->setRange(packMin, highest);
     m_maxMemory->setSingleStep(kStepMb);
-    m_maxMemory->setSuffix(" MB");
     m_maxMemory->setValue(FdzPack::clampMemory(current, packMin, totalRam));
     layout->addWidget(m_maxMemory);
 

@@ -44,7 +44,6 @@
 #include "BuildConfig.h"
 
 #include "DataMigrationTask.h"
-#include "fdz/FdzAccountButtons.h"
 #include "fdz/FdzDataMigration.h"
 #include "fdz/translations/FdzTranslations.h"
 #include "fdz/ui/FdzMainWindow.h"
@@ -66,12 +65,6 @@
 #include "ui/pages/global/JavaPage.h"
 #include "ui/pages/global/LauncherPage.h"
 #include "ui/pages/global/MinecraftPage.h"
-
-#include "ui/setupwizard/AutoJavaWizardPage.h"
-#include "ui/setupwizard/JavaWizardPage.h"
-#include "ui/setupwizard/LoginWizardPage.h"
-#include "ui/setupwizard/PasteWizardPage.h"
-#include "ui/setupwizard/SetupWizard.h"
 
 #include "ui/dialogs/CustomMessageBox.h"
 
@@ -777,14 +770,13 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("JavaRealArchitecture", "");
         m_settings->registerSetting("JavaVersion", "");
         m_settings->registerSetting("JavaVendor", "");
-        m_settings->registerSetting("LastHostname", "");
         m_settings->registerSetting("JvmArgs", "");
         m_settings->registerSetting("IgnoreJavaCompatibility", false);
-        m_settings->registerSetting("IgnoreJavaWizard", false);
-        auto defaultEnableAutoJava = m_settings->get("JavaPath").toString().isEmpty();
+        // Epoch Launcher: sin asistente de primer inicio, Java se descarga y cambia solo por defecto
+        // (los ajustes ya guardados no se tocan).
+        const bool defaultEnableAutoJava = BuildConfig.JAVA_DOWNLOADER_ENABLED;
         m_settings->registerSetting("AutomaticJavaSwitch", defaultEnableAutoJava);
         m_settings->registerSetting("AutomaticJavaDownload", defaultEnableAutoJava);
-        m_settings->registerSetting("UserAskedAboutAutomaticJavaDownload", false);
 
         // Native library workarounds
         m_settings->registerSetting("UseNativeOpenAL", false);
@@ -882,6 +874,9 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             if (!pastebinURL.isEmpty() && !userHadDefaultPastebin) {
                 m_settings->set("PastebinType", PasteUpload::PasteType::NullPointer);
                 m_settings->set("PastebinCustomAPIBase", pastebinURL);
+                m_settings->reset("PastebinURL");
+            } else if (userHadDefaultPastebin) {
+                // Antes lo decidía el asistente del primer inicio; sin él se usa el servicio nuevo por defecto.
                 m_settings->reset("PastebinURL");
             }
 
@@ -1233,64 +1228,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         installEventFilter(new ToolTipFilter);
     }
 
-    if (createSetupWizard()) {
-        return;
-    }
-
     m_themeManager->applyCurrentlySelectedTheme(true);
     performMainStartupAction();
-}
-
-bool Application::createSetupWizard()
-{
-    bool javaRequired = [this]() {
-        if (BuildConfig.JAVA_DOWNLOADER_ENABLED && settings()->get("AutomaticJavaDownload").toBool()) {
-            return false;
-        }
-        bool ignoreJavaWizard = settings()->get("IgnoreJavaWizard").toBool();
-        if (ignoreJavaWizard) {
-            return false;
-        }
-        QString currentHostName = QHostInfo::localHostName();
-        QString oldHostName = settings()->get("LastHostname").toString();
-        if (currentHostName != oldHostName) {
-            settings()->set("LastHostname", currentHostName);
-            return true;
-        }
-        QString currentJavaPath = settings()->get("JavaPath").toString();
-        QString actualPath = FS::ResolveExecutable(currentJavaPath);
-        return actualPath.isNull();
-    }();
-    bool askjava = BuildConfig.JAVA_DOWNLOADER_ENABLED && !javaRequired && !settings()->get("AutomaticJavaDownload").toBool() &&
-                   !settings()->get("AutomaticJavaSwitch").toBool() && !settings()->get("UserAskedAboutAutomaticJavaDownload").toBool();
-    bool pasteInterventionRequired = settings()->get("PastebinURL") != "";
-    // FDZ Launcher: el tema y el idioma son fijos (se ponen al iniciar), así que el asistente no los pide
-    // FDZ Launcher: solo se pide una cuenta si no hay ninguna de las tres (Microsoft, Cuenta FDZ o sin conexión).
-    bool login = !FdzAccountButtons::hasPlayableAccount(m_accounts.get()) && capabilities() & Application::SupportsMSA;
-    bool wizardRequired = javaRequired || pasteInterventionRequired || askjava || login;
-    if (wizardRequired) {
-        m_themeManager->applyCurrentlySelectedTheme(true);
-
-        m_setupWizard = new SetupWizard(nullptr);
-
-        if (javaRequired) {
-            m_setupWizard->addPage(new JavaWizardPage(m_setupWizard));
-        } else if (askjava) {
-            m_setupWizard->addPage(new AutoJavaWizardPage(m_setupWizard));
-        }
-
-        if (pasteInterventionRequired) {
-            m_setupWizard->addPage(new PasteWizardPage(m_setupWizard));
-        }
-
-        if (login) {
-            m_setupWizard->addPage(new LoginWizardPage(m_setupWizard));
-        }
-        connect(m_setupWizard, &QDialog::finished, this, &Application::setupWizardFinished);
-        m_setupWizard->show();
-    }
-
-    return wizardRequired || login;
 }
 
 bool Application::updaterEnabled()
@@ -1335,12 +1274,6 @@ bool Application::event(QEvent* event)
     }
 
     return QApplication::event(event);
-}
-
-void Application::setupWizardFinished(int status)
-{
-    qDebug() << "Wizard result =" << status;
-    performMainStartupAction();
 }
 
 void Application::performMainStartupAction()

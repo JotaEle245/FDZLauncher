@@ -45,6 +45,7 @@
 #include "HardwareInfo.h"
 #include "JavaCommon.h"
 #include "SysInfo.h"
+#include "fdz/ui/FdzMemoryInput.h"
 #include "java/JavaInstallList.h"
 #include "java/JavaUtils.h"
 #include "settings/Setting.h"
@@ -72,7 +73,6 @@ JavaSettingsWidget::JavaSettingsWidget(BaseInstance* instance, QWidget* parent)
         }
     } else {
         m_ui->javaDownloadBtn->setVisible(BuildConfig.JAVA_DOWNLOADER_ENABLED);
-        m_ui->skipWizardCheckBox->hide();
         m_ui->autodetectJavaCheckBox->hide();
         m_ui->autodownloadJavaCheckBox->hide();
 
@@ -102,8 +102,15 @@ JavaSettingsWidget::JavaSettingsWidget(BaseInstance* instance, QWidget* parent)
     connect(m_ui->javaDetectBtn, &QPushButton::clicked, this, &JavaSettingsWidget::onJavaAutodetect);
     connect(m_ui->javaBrowseBtn, &QPushButton::clicked, this, &JavaSettingsWidget::onJavaBrowse);
 
-    connect(m_ui->maxMemSpinBox, &QSpinBox::valueChanged, this, &JavaSettingsWidget::updateThresholds);
-    connect(m_ui->minMemSpinBox, &QSpinBox::valueChanged, this, &JavaSettingsWidget::updateThresholds);
+    for (auto* input : { m_ui->minMemSpinBox, m_ui->maxMemSpinBox }) {
+        input->setRange(8, 1048576);
+        input->setSingleStep(128);
+    }
+    connect(m_ui->minMemSpinBox, &FdzMemoryInput::unitChanged, m_ui->maxMemSpinBox, &FdzMemoryInput::setUnit);
+    connect(m_ui->maxMemSpinBox, &FdzMemoryInput::unitChanged, m_ui->minMemSpinBox, &FdzMemoryInput::setUnit);
+
+    connect(m_ui->maxMemSpinBox, &FdzMemoryInput::valueChanged, this, &JavaSettingsWidget::updateThresholds);
+    connect(m_ui->minMemSpinBox, &FdzMemoryInput::valueChanged, this, &JavaSettingsWidget::updateThresholds);
 
     loadSettings();
     updateThresholds();
@@ -133,7 +140,6 @@ void JavaSettingsWidget::loadSettings()
     m_ui->jvmArgsTextBox->setPlainText(settings->get("JvmArgs").toString());
 
     if (m_instance == nullptr) {
-        m_ui->skipWizardCheckBox->setChecked(settings->get("IgnoreJavaWizard").toBool());
         m_ui->autodetectJavaCheckBox->setChecked(settings->get("AutomaticJavaSwitch").toBool());
         m_ui->autodetectJavaCheckBox->stateChanged(m_ui->autodetectJavaCheckBox->isChecked());
         m_ui->autodownloadJavaCheckBox->setChecked(settings->get("AutomaticJavaDownload").toBool());
@@ -182,7 +188,6 @@ void JavaSettingsWidget::saveSettings()
     }
 
     if (m_instance == nullptr) {
-        settings->set("IgnoreJavaWizard", m_ui->skipWizardCheckBox->isChecked());
         settings->set("AutomaticJavaSwitch", m_ui->autodetectJavaCheckBox->isChecked());
         settings->set("AutomaticJavaDownload", m_ui->autodownloadJavaCheckBox->isChecked());
     }

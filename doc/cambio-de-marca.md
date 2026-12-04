@@ -40,7 +40,7 @@ La imagen fuente está en `program_info/logo/epoch-logo-source.png`. Los iconos 
 | Archivo | Dónde se usa |
 | --- | --- |
 | `program_info/epochlauncher.ico` | Ejecutable, ventanas y barra de tareas en Windows, instalador y desinstalador |
-| `program_info/logo/epoch-icon-*.png` | Iconos de Qt mediante `Application::logo()` (ventanas, "Acerca de", asistente, accesos directos) |
+| `program_info/logo/epoch-icon-*.png` | Iconos de Qt mediante `Application::logo()` (ventanas, "Acerca de", accesos directos) |
 | `program_info/cl.fdzuniga.EpochLauncher_256.png` y `.svg` | Instalación en Linux |
 | `launcher/resources/*/scalable/launcher.svg` | Icono de tema `launcher` (SVG envoltorio con el PNG de 512 px) |
 | `program_info/epochlauncher.icns` | macOS |

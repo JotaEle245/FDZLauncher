@@ -37,9 +37,9 @@
 #include "LaunchController.h"
 #include <meta/Index.h>
 #include "Application.h"
+#include "fdz/FdzAccountButtons.h"
 #include "launch/steps/PrintServers.h"
 #include "minecraft/auth/AccountData.h"
-#include "fdz/FdzAccountButtons.h"
 #include "minecraft/auth/AccountList.h"
 #include "settings/MissingYggdrasilAgentBehavior.h"
 
@@ -103,9 +103,8 @@ void LaunchController::decideAccount()
     if (!hasPlayableAccount) {
         // Tell the user they need to log in at least one account in order to play.
         auto reply = CustomMessageBox::selectable(m_parentWidget, tr("No Accounts"),
-                                                  tr("In order to play Minecraft, you must have at least one Microsoft "
-                                                     "account which owns Minecraft logged in. "
-                                                     "Would you like to open the account manager to add an account now?"),
+                                                  tr("To play, you need at least one account. "
+                                                     "Would you like to open the account manager to add one now?"),
                                                   QMessageBox::Information, QMessageBox::Yes | QMessageBox::No)
                          ->exec();
 
