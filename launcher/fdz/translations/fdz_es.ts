@@ -284,6 +284,14 @@ Cierra FDZ Launcher y Minecraft si están abiertos y vuelve a abrir %1.</transla
   <context>
     <name>LaunchController</name>
     <message>
+        <source>No Accounts</source>
+        <translation>Sin cuentas</translation>
+    </message>
+    <message>
+        <source>To play, you need at least one account. Would you like to open the account manager to add one now?</source>
+        <translation>Para jugar necesitas al menos una cuenta. ¿Quieres abrir el administrador de cuentas para añadir una ahora?</translation>
+    </message>
+    <message>
       <source>Skip</source>
       <translation>Omitir</translation>
     </message>
