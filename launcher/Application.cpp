@@ -803,7 +803,17 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("ShowModIncompat", false);
 
         // Missing Yggdrasil agent behavior
-        m_settings->registerSetting("MissingYggdrasilAgentBehavior", (int)MissingYggdrasilAgentBehavior::Ask);
+        // Epoch: por defecto no se pregunta ni se instala un agente: los packs usan Quick Skin para las skins y Loki
+        // puede chocar con eso. Se puede cambiar en Configuración.
+        m_settings->registerSetting("MissingYggdrasilAgentBehavior", (int)MissingYggdrasilAgentBehavior::Ignore);
+        // Una sola vez: quien ya tenía guardado "Preguntar siempre" (el valor por defecto anterior) pasa a "Ignorar".
+        // Quien eligió instalar un agente lo conserva.
+        m_settings->registerSetting("FdzYggdrasilAgentMigrated", false);
+        if (!m_settings->get("FdzYggdrasilAgentMigrated").toBool()) {
+            if (m_settings->get("MissingYggdrasilAgentBehavior").toInt() == (int)MissingYggdrasilAgentBehavior::Ask)
+                m_settings->set("MissingYggdrasilAgentBehavior", (int)MissingYggdrasilAgentBehavior::Ignore);
+            m_settings->set("FdzYggdrasilAgentMigrated", true);
+        }
 
         // Yggdrasil agent options
         m_settings->registerSetting("YggdrasilAgentAutoUpdate", false);
